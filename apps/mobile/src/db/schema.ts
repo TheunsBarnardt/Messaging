@@ -26,9 +26,32 @@ export const messages = sqliteTable(
     deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
     /** 'sending' | 'sent' | 'failed' — drives UI status tick */
     sendStatus: text('send_status').notNull().default('sent'),
+    /** Set when the server returned a different message for our client_msg_id. */
+    mergedAt: integer('merged_at', { mode: 'timestamp_ms' }),
   },
   (t) => ({
     convSeqIdx: index('messages_conv_seq_idx').on(t.conversationId, t.seq),
+  }),
+);
+
+/**
+ * Local cache of conversation members. Reflects the server projection of
+ * `conversation_members` and is updated by `member:added/removed/left` events
+ * and by `GET /api/v1/groups/:id` responses.
+ */
+export const conversationMembers = sqliteTable(
+  'conversation_members',
+  {
+    conversationId: text('conversation_id').notNull(),
+    userId: text('user_id').notNull(),
+    role: text('role', { enum: ['owner', 'admin', 'member'] })
+      .notNull()
+      .default('member'),
+    joinedAt: integer('joined_at', { mode: 'timestamp_ms' }).notNull(),
+    lastReadSeq: integer('last_read_seq').notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.conversationId, t.userId] }),
   }),
 );
 

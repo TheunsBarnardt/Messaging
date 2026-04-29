@@ -8,6 +8,9 @@ export type RootStackParamList = {
   Chat: { conversationId: string; title?: string };
   Profile: undefined;
   Settings: undefined;
+  NewGroup: undefined;
+  GroupInfo: { conversationId: string };
+  InviteRedeem: { token: string };
 };
 
 export type ScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<

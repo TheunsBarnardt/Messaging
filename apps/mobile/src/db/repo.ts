@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, gt } from 'drizzle-orm';
 
-import type { ConversationSummary, Message } from '@messaging/protocol';
+import type { ConversationSummary, Member, Message } from '@messaging/protocol';
 
 import { getDb } from './index';
-import { conversations, messages } from './schema';
+import { conversationMembers, conversations, messages } from './schema';
 
 /**
  * Storage layer between Drizzle and the rest of the app. Keeps the rest of
@@ -100,9 +100,39 @@ export async function insertOptimisticMessage(input: {
 
 export async function markMessageSent(clientMsgId: string, msg: Message) {
   const db = await getDb();
-  // Remove the optimistic row, insert the real one.
+
+  // If the server returned a different body for this client_msg_id, the
+  // message was already sent from another device — flag the merge.
+  const optimistic = await db
+    .select({ body: messages.bodyPlaintext })
+    .from(messages)
+    .where(eq(messages.id, 'opt-' + clientMsgId))
+    .get();
+
+  const merged =
+    optimistic &&
+    msg.body_plaintext != null &&
+    optimistic.body != null &&
+    optimistic.body !== msg.body_plaintext;
+
   await db.delete(messages).where(eq(messages.id, 'opt-' + clientMsgId));
-  await upsertMessage(msg, 'sent');
+
+  const row = {
+    id: msg.id,
+    conversationId: msg.conversation_id,
+    senderId: msg.sender_id ?? null,
+    seq: msg.seq,
+    contentType: msg.content_type,
+    bodyPlaintext: msg.body_plaintext ?? null,
+    clientMsgId: msg.client_msg_id ?? null,
+    insertedAt: new Date(msg.inserted_at),
+    editedAt: msg.edited_at ? new Date(msg.edited_at) : null,
+    deletedAt: msg.deleted_at ? new Date(msg.deleted_at) : null,
+    sendStatus: 'sent' as const,
+    mergedAt: merged ? new Date() : null,
+  };
+
+  await db.insert(messages).values(row).onConflictDoUpdate({ target: messages.id, set: row });
 }
 
 export async function markMessageFailed(clientMsgId: string) {
@@ -134,4 +164,70 @@ export async function maxSeq(conversationId: string): Promise<number> {
     .limit(1)
     .all();
   return rows[0]?.seq ?? 0;
+}
+
+// ---------------------------------------------------------------------------
+// Members
+// ---------------------------------------------------------------------------
+
+export async function listMembers(conversationId: string) {
+  const db = await getDb();
+  return db
+    .select()
+    .from(conversationMembers)
+    .where(eq(conversationMembers.conversationId, conversationId))
+    .all();
+}
+
+export async function replaceMembers(conversationId: string, members: Member[]) {
+  const db = await getDb();
+  await db
+    .delete(conversationMembers)
+    .where(eq(conversationMembers.conversationId, conversationId));
+
+  if (members.length === 0) return;
+
+  await db.insert(conversationMembers).values(
+    members.map((m) => ({
+      conversationId,
+      userId: m.user_id,
+      role: m.role,
+      joinedAt: new Date(m.joined_at),
+      lastReadSeq: m.last_read_seq,
+    })),
+  );
+}
+
+export async function upsertMember(
+  conversationId: string,
+  userId: string,
+  role: 'owner' | 'admin' | 'member' = 'member',
+) {
+  const db = await getDb();
+  const row = {
+    conversationId,
+    userId,
+    role,
+    joinedAt: new Date(),
+    lastReadSeq: 0,
+  };
+  await db
+    .insert(conversationMembers)
+    .values(row)
+    .onConflictDoUpdate({
+      target: [conversationMembers.conversationId, conversationMembers.userId],
+      set: { role },
+    });
+}
+
+export async function removeMember(conversationId: string, userId: string) {
+  const db = await getDb();
+  await db
+    .delete(conversationMembers)
+    .where(
+      and(
+        eq(conversationMembers.conversationId, conversationId),
+        eq(conversationMembers.userId, userId),
+      ),
+    );
 }

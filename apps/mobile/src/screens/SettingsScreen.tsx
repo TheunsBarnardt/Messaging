@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+import { runOnce } from '../offline/background_sync';
 import { getApiClient, useAuthStore } from '../state/auth_store';
 import { useSocketStore } from '../state/socket_store';
 import type { ScreenProps } from '../navigation/types';
@@ -9,6 +11,20 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clear = useAuthStore((s) => s.clear);
   const stop = useSocketStore((s) => s.stop);
+  const [syncing, setSyncing] = useState(false);
+
+  const syncNow = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const drained = await runOnce();
+      Alert.alert('Sync complete', drained ? 'New messages received.' : 'No new messages.');
+    } catch (e) {
+      Alert.alert('Sync failed', String((e as Error).message));
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const signOut = async () => {
     Alert.alert('Sign out?', 'You will need to verify your phone again.', [
@@ -37,6 +53,10 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
       <TouchableOpacity style={styles.row} onPress={() => navigation.navigate('Profile')}>
         <Text style={styles.rowText}>Edit profile</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.row} onPress={syncNow} disabled={syncing}>
+        <Text style={styles.rowText}>{syncing ? 'Syncing…' : 'Sync now'}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={[styles.row, styles.danger]} onPress={signOut}>

@@ -56,9 +56,14 @@ export default function ChatListScreen({ navigation }: ScreenProps<'ChatList'>) 
               ? '○ Connecting…'
               : '○ Offline'}
         </Text>
-        <TouchableOpacity onPress={() => navigation.navigate('Settings')}>
-          <Text style={styles.linkText}>Settings</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row' }}>
+          <TouchableOpacity onPress={() => navigation.navigate('NewGroup')}>
+            <Text style={[styles.linkText, { marginRight: 16 }]}>New group</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Settings')}>
+            <Text style={styles.linkText}>Settings</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {rows.length === 0 && !refreshing ? (

@@ -76,9 +76,17 @@ async function runMigrations(db: NonNullable<typeof _raw>) {
       inserted_at INTEGER NOT NULL,
       edited_at INTEGER,
       deleted_at INTEGER,
-      send_status TEXT NOT NULL DEFAULT 'sent'
+      send_status TEXT NOT NULL DEFAULT 'sent',
+      merged_at INTEGER
     );
   `);
+
+  // Idempotent column-add for installs that ran an earlier migration.
+  try {
+    await db.execute(`ALTER TABLE messages ADD COLUMN merged_at INTEGER`);
+  } catch {
+    // Column already exists.
+  }
 
   await db.execute(`
     CREATE INDEX IF NOT EXISTS messages_conv_seq_idx
@@ -103,6 +111,17 @@ async function runMigrations(db: NonNullable<typeof _raw>) {
       conversation_id TEXT NOT NULL,
       user_id TEXT NOT NULL,
       seq INTEGER NOT NULL,
+      PRIMARY KEY (conversation_id, user_id)
+    );
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS conversation_members (
+      conversation_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'member',
+      joined_at INTEGER NOT NULL,
+      last_read_seq INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (conversation_id, user_id)
     );
   `);

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { listMessages } from '../db/repo';
+import { useConversationChannel } from '../hooks/useConversationChannel';
 import { outbox } from '../offline/outbox';
 import { useAuthStore } from '../state/auth_store';
 import { useSocketStore } from '../state/socket_store';
@@ -23,12 +24,14 @@ interface Msg {
   body: string | null;
   insertedAt: Date;
   sendStatus: 'sending' | 'sent' | 'failed';
+  mergedAt: Date | null;
 }
 
-export default function ChatScreen({ route }: ScreenProps<'Chat'>) {
+export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
   const { conversationId } = route.params;
   const user = useAuthStore((s) => s.user);
   const start = useSocketStore((s) => s.start);
+  const { joined } = useConversationChannel(conversationId);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
   const listRef = useRef<FlatList<Msg>>(null);
@@ -36,6 +39,16 @@ export default function ChatScreen({ route }: ScreenProps<'Chat'>) {
   useEffect(() => {
     start().catch(() => undefined);
   }, [start]);
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity onPress={() => navigation.navigate('GroupInfo', { conversationId })}>
+          <Text style={{ color: '#007aff', fontSize: 14, marginRight: 8 }}>Info</Text>
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, conversationId]);
 
   const refresh = useCallback(async () => {
     const rows = await listMessages(conversationId, 200);
@@ -47,13 +60,15 @@ export default function ChatScreen({ route }: ScreenProps<'Chat'>) {
         body: m.bodyPlaintext,
         insertedAt: m.insertedAt,
         sendStatus: m.sendStatus as Msg['sendStatus'],
+        mergedAt: m.mergedAt,
       })),
     );
   }, [conversationId]);
 
   useEffect(() => {
     refresh();
-    const t = setInterval(refresh, 750);
+    // Poll less aggressively now that the channel pushes live updates.
+    const t = setInterval(refresh, 1500);
     return () => clearInterval(t);
   }, [refresh]);
 
@@ -79,6 +94,12 @@ export default function ChatScreen({ route }: ScreenProps<'Chat'>) {
       style={styles.container}
       keyboardVerticalOffset={80}
     >
+      {!joined ? (
+        <View style={styles.connBanner}>
+          <Text style={styles.connBannerText}>Connecting…</Text>
+        </View>
+      ) : null}
+
       <FlatList
         ref={listRef}
         data={messages}
@@ -88,13 +109,24 @@ export default function ChatScreen({ route }: ScreenProps<'Chat'>) {
         renderItem={({ item }) => {
           const isMine = item.senderId === user?.id;
           return (
-            <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs]}>
-              <Text style={isMine ? styles.bubbleTextMine : styles.bubbleTextTheirs}>
-                {item.body ?? '(empty)'}
-              </Text>
-              {isMine ? (
-                <Text style={styles.tick}>
-                  {item.sendStatus === 'sending' ? '⌛' : item.sendStatus === 'failed' ? '⚠️' : '✓'}
+            <View>
+              <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs]}>
+                <Text style={isMine ? styles.bubbleTextMine : styles.bubbleTextTheirs}>
+                  {item.body ?? '(empty)'}
+                </Text>
+                {isMine ? (
+                  <Text style={styles.tick}>
+                    {item.sendStatus === 'sending'
+                      ? '⌛'
+                      : item.sendStatus === 'failed'
+                        ? '⚠️'
+                        : '✓'}
+                  </Text>
+                ) : null}
+              </View>
+              {item.mergedAt ? (
+                <Text style={[styles.mergedNote, isMine && styles.mergedNoteMine]}>
+                  Merged with version sent from another device
                 </Text>
               ) : null}
             </View>
@@ -173,4 +205,18 @@ const styles = StyleSheet.create({
   },
   sendBtnDisabled: { opacity: 0.5 },
   sendBtnText: { color: '#fff', fontWeight: '600' },
+  connBanner: {
+    backgroundColor: '#fffae6',
+    paddingVertical: 4,
+    alignItems: 'center',
+  },
+  connBannerText: { fontSize: 12, color: '#8a6d00' },
+  mergedNote: {
+    fontSize: 10,
+    color: '#888',
+    marginTop: -2,
+    marginBottom: 4,
+    paddingHorizontal: 8,
+  },
+  mergedNoteMine: { textAlign: 'right' },
 });
