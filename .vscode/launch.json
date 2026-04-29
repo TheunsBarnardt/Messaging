@@ -1,0 +1,96 @@
+{
+  // Run-panel entries. Each one wraps a tasks.json task so the same command
+  // is reachable from both Run (F5) and Run Task (Ctrl+Shift+P → Run Task).
+  //
+  // The "Stack: full local" compound starts infra, then api + web in
+  // parallel. Mobile is intentionally separate — Metro is heavyweight and
+  // most iterations don't need it.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend (Phoenix)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "mix phx.server",
+      "cwd": "${workspaceFolder}/apps/api",
+      "env": {
+        "PATH": "${env:PATH};C:\\Users\\103298\\.local\\elixir\\bin;C:\\Program Files\\Erlang OTP\\bin"
+      }
+    },
+    {
+      "name": "Backend tests",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "mix test",
+      "cwd": "${workspaceFolder}/apps/api",
+      "env": {
+        "PATH": "${env:PATH};C:\\Users\\103298\\.local\\elixir\\bin;C:\\Program Files\\Erlang OTP\\bin"
+      }
+    },
+    {
+      "name": "Web (Next.js dev)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm dev",
+      "cwd": "${workspaceFolder}/apps/web"
+    },
+    {
+      "name": "Mobile (Expo Metro)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm exec expo start",
+      "cwd": "${workspaceFolder}/apps/mobile"
+    },
+    {
+      "name": "Mobile (Android run)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm exec expo run:android",
+      "cwd": "${workspaceFolder}/apps/mobile"
+    },
+    {
+      "name": "Infra: up (docker-compose)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "docker compose -f infra/docker/docker-compose.dev.yml --env-file infra/docker/.env.dev up",
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Stack: full local (infra + api + web)",
+      "configurations": ["Infra: up (docker-compose)", "Backend (Phoenix)", "Web (Next.js dev)"],
+      "stopAll": true,
+      "presentation": {
+        "hidden": false,
+        "group": "1_stack",
+        "order": 1
+      }
+    },
+    {
+      "name": "Stack: backend only (infra + api)",
+      "configurations": ["Infra: up (docker-compose)", "Backend (Phoenix)"],
+      "stopAll": true,
+      "presentation": {
+        "hidden": false,
+        "group": "1_stack",
+        "order": 2
+      }
+    },
+    {
+      "name": "Stack: with mobile (infra + api + web + Metro)",
+      "configurations": [
+        "Infra: up (docker-compose)",
+        "Backend (Phoenix)",
+        "Web (Next.js dev)",
+        "Mobile (Expo Metro)"
+      ],
+      "stopAll": true,
+      "presentation": {
+        "hidden": false,
+        "group": "1_stack",
+        "order": 3
+      }
+    }
+  ]
+}

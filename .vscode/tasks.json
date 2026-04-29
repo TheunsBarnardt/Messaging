@@ -1,0 +1,162 @@
+{
+  // Tasks are the actual commands. launch.json references these by label.
+  // Each task uses a "dedicated" terminal panel so multiple subsystems can
+  // run side by side without their output interleaving.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "infra: up",
+      "detail": "Start Postgres, Redis, MinIO, Mailhog, LiveKit via docker-compose",
+      "type": "shell",
+      "command": "docker compose -f infra/docker/docker-compose.dev.yml --env-file infra/docker/.env.dev up -d",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "infra" }
+    },
+    {
+      "label": "infra: down",
+      "detail": "Stop the docker-compose stack",
+      "type": "shell",
+      "command": "docker compose -f infra/docker/docker-compose.dev.yml --env-file infra/docker/.env.dev down",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "infra" }
+    },
+    {
+      "label": "infra: logs",
+      "detail": "Tail container logs",
+      "type": "shell",
+      "command": "docker compose -f infra/docker/docker-compose.dev.yml --env-file infra/docker/.env.dev logs -f",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "infra" }
+    },
+
+    {
+      "label": "api: server",
+      "detail": "mix phx.server in apps/api",
+      "type": "shell",
+      "command": "mix phx.server",
+      "options": {
+        "cwd": "${workspaceFolder}/apps/api",
+        "env": {
+          "PATH": "${env:PATH};C:\\Users\\103298\\.local\\elixir\\bin;C:\\Program Files\\Erlang OTP\\bin"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "api" }
+    },
+    {
+      "label": "api: migrate",
+      "detail": "mix ecto.migrate",
+      "type": "shell",
+      "command": "mix ecto.migrate",
+      "options": {
+        "cwd": "${workspaceFolder}/apps/api",
+        "env": {
+          "PATH": "${env:PATH};C:\\Users\\103298\\.local\\elixir\\bin;C:\\Program Files\\Erlang OTP\\bin"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "api" }
+    },
+    {
+      "label": "api: test",
+      "detail": "mix test (full suite)",
+      "type": "shell",
+      "command": "mix test",
+      "options": {
+        "cwd": "${workspaceFolder}/apps/api",
+        "env": {
+          "PATH": "${env:PATH};C:\\Users\\103298\\.local\\elixir\\bin;C:\\Program Files\\Erlang OTP\\bin"
+        }
+      },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "api" }
+    },
+    {
+      "label": "api: iex",
+      "detail": "iex -S mix (REPL with the app loaded; useful for ad-hoc admin ops)",
+      "type": "shell",
+      "command": "iex -S mix",
+      "options": {
+        "cwd": "${workspaceFolder}/apps/api",
+        "env": {
+          "PATH": "${env:PATH};C:\\Users\\103298\\.local\\elixir\\bin;C:\\Program Files\\Erlang OTP\\bin"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "api" }
+    },
+
+    {
+      "label": "web: dev",
+      "detail": "next dev (apps/web)",
+      "type": "shell",
+      "command": "pnpm dev",
+      "options": { "cwd": "${workspaceFolder}/apps/web" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "web" }
+    },
+    {
+      "label": "web: build",
+      "detail": "next build",
+      "type": "shell",
+      "command": "pnpm build",
+      "options": { "cwd": "${workspaceFolder}/apps/web" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "web" }
+    },
+    {
+      "label": "web: typecheck",
+      "type": "shell",
+      "command": "pnpm typecheck",
+      "options": { "cwd": "${workspaceFolder}/apps/web" },
+      "problemMatcher": ["$tsc"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "web" }
+    },
+
+    {
+      "label": "mobile: start",
+      "detail": "expo start (Metro bundler)",
+      "type": "shell",
+      "command": "pnpm exec expo start",
+      "options": { "cwd": "${workspaceFolder}/apps/mobile" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "mobile" }
+    },
+    {
+      "label": "mobile: android",
+      "detail": "expo run:android (build + install on the connected emulator/device)",
+      "type": "shell",
+      "command": "pnpm exec expo run:android",
+      "options": { "cwd": "${workspaceFolder}/apps/mobile" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "mobile" }
+    },
+    {
+      "label": "mobile: typecheck",
+      "type": "shell",
+      "command": "pnpm typecheck",
+      "options": { "cwd": "${workspaceFolder}/apps/mobile" },
+      "problemMatcher": ["$tsc"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "mobile" }
+    },
+
+    {
+      "label": "stack: up (infra → api → web)",
+      "detail": "Start the full local stack — infra first, then api + web concurrently",
+      "dependsOrder": "sequence",
+      "dependsOn": ["infra: up", "stack: api+web"],
+      "problemMatcher": []
+    },
+    {
+      "label": "stack: api+web",
+      "detail": "Run api + web concurrently (used by stack: up)",
+      "dependsOn": ["api: server", "web: dev"],
+      "problemMatcher": []
+    }
+  ]
+}
