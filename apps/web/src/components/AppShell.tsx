@@ -10,7 +10,11 @@ import { useSocketStore } from '@/lib/socket_store';
 import { clearAll } from '@/lib/db';
 import { registerWebPush, unregisterWebPush } from '@/lib/push';
 
+import { useCallsStore } from '@/lib/calls_store';
+
+import CallScreen from './CallScreen';
 import ChatPane from './ChatPane';
+import IncomingCallBanner from './IncomingCallBanner';
 import Sidebar from './Sidebar';
 
 interface Props {
@@ -55,8 +59,14 @@ export default function AppShell({ conversationId }: Props) {
     await useAuthStore.getState().clear();
   };
 
+  const callPhase = useCallsStore((s) => s.phase);
+
   return (
     <div className="flex h-screen">
+      {callPhase.kind === 'incoming' && <IncomingCallBanner invite={callPhase.invite} />}
+      {callPhase.kind === 'active' && (
+        <CallScreen session={callPhase.session} outbound={callPhase.outbound} />
+      )}
       <Sidebar
         selectedId={conversationId}
         connection={connection}

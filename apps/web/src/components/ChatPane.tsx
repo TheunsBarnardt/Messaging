@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuthStore } from '@/lib/auth_store';
+import { useCallsStore } from '@/lib/calls_store';
 import { tryEncrypt, tryDecrypt } from '@/lib/conversation_session';
 import { listMessages, putMessage, type CachedMessage } from '@/lib/db';
 import type { ConversationChannelHandle } from '@/lib/socket';
@@ -86,9 +87,25 @@ export default function ChatPane({ conversationId }: Props) {
 
   return (
     <>
-      <header className="px-6 py-3 bg-brand text-white">
-        <div className="font-medium">Conversation</div>
-        <div className="text-xs opacity-75 font-mono">{conversationId.slice(0, 8)}…</div>
+      <header className="px-6 py-3 bg-brand text-white flex items-center">
+        <div className="flex-1">
+          <div className="font-medium">Conversation</div>
+          <div className="text-xs opacity-75 font-mono">{conversationId.slice(0, 8)}…</div>
+        </div>
+        <button
+          onClick={() => useCallsStore.getState().startOutbound(conversationId, 'audio')}
+          className="px-3 py-1 hover:bg-white/10 rounded"
+          title="Start audio call"
+        >
+          📞
+        </button>
+        <button
+          onClick={() => useCallsStore.getState().startOutbound(conversationId, 'video')}
+          className="px-3 py-1 hover:bg-white/10 rounded"
+          title="Start video call"
+        >
+          🎥
+        </button>
       </header>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-4">

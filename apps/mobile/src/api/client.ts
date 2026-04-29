@@ -197,6 +197,44 @@ export class ApiClient {
   }
 
   // -------------------------------------------------------------------------
+  // Calls (Phase 11)
+  //
+  // The native LiveKit React Native SDK (@livekit/react-native) is not
+  // installed yet — it requires a fresh expo prebuild + Android NDK rebuild.
+  // The signaling endpoints are wired up so a future commit can drop in the
+  // SDK without a server-side change. See PHASE_11_SUMMARY.md.
+  // -------------------------------------------------------------------------
+
+  startCall(conversationId: string, kind: 'audio' | 'video') {
+    return this.request<import('@messaging/protocol').CallSession>(
+      'POST',
+      `/api/v1/conversations/${conversationId}/calls`,
+      { kind },
+    );
+  }
+
+  joinCall(callId: string) {
+    return this.request<import('@messaging/protocol').CallSession>(
+      'POST',
+      `/api/v1/calls/${callId}/join`,
+    );
+  }
+
+  declineCall(callId: string) {
+    return this.request<{ call: import('@messaging/protocol').Call }>(
+      'POST',
+      `/api/v1/calls/${callId}/decline`,
+    );
+  }
+
+  endCall(callId: string) {
+    return this.request<{ call: import('@messaging/protocol').Call }>(
+      'POST',
+      `/api/v1/calls/${callId}/end`,
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Push notifications
   // -------------------------------------------------------------------------
 

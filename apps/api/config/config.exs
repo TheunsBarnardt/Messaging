@@ -86,6 +86,15 @@ config :hammer,
 # Push adapter — Console in dev (logs only); Multi (APNs+FCM) in prod via runtime.exs
 config :messaging, :push_adapter, Messaging.Push.Adapters.Console
 
+# LiveKit (Phase 11). Dev defaults match infra/docker/.env.dev; runtime.exs
+# overrides for prod from environment variables.
+config :messaging, :livekit,
+  api_key: System.get_env("LIVEKIT_API_KEY") || "devkey",
+  api_secret: System.get_env("LIVEKIT_API_SECRET") || "devsecret012345678901234567890123",
+  ws_url: System.get_env("LIVEKIT_WS_URL") || "ws://localhost:7880",
+  # JWT TTL for room joins (LiveKit recommends 5–10 min — short-lived).
+  token_ttl_seconds: 600
+
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 

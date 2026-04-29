@@ -173,6 +173,55 @@ export interface MemberEventPayload {
 }
 
 // ---------------------------------------------------------------------------
+// Calls (Phase 11)
+// ---------------------------------------------------------------------------
+
+export type CallKind = 'audio' | 'video';
+export type CallStatus = 'ringing' | 'active' | 'ended' | 'missed' | 'declined';
+
+export interface Call {
+  id: Uuid;
+  conversation_id: Uuid;
+  initiator_id: Uuid;
+  room_name: string;
+  kind: CallKind;
+  status: CallStatus;
+  started_at: string | null;
+  ended_at: string | null;
+  inserted_at: string;
+}
+
+export interface CallSession {
+  call: Call;
+  /** LiveKit JWT for the calling user. */
+  token: string;
+  /** LiveKit WS URL (e.g. `ws://localhost:7880`). */
+  ws_url: string;
+}
+
+export interface CallInvitePayload {
+  call_id: Uuid;
+  conversation_id: Uuid;
+  room_name: string;
+  kind: CallKind;
+  initiator_id: Uuid;
+  initiator_name: string | null;
+  initiated_at: string;
+}
+
+export interface CallEndedPayload {
+  call_id: Uuid;
+  conversation_id: Uuid;
+  status: CallStatus;
+}
+
+export interface CallActivePayload {
+  call_id: Uuid;
+  conversation_id: Uuid;
+  room_name: string;
+}
+
+// ---------------------------------------------------------------------------
 // Media
 // ---------------------------------------------------------------------------
 

@@ -135,6 +135,39 @@ export class ApiClient {
     }>('GET', `/api/v1/conversations/${conversationId}/keys`);
   }
 
+  // -------------------------------------------------------------------------
+  // Calls
+  // -------------------------------------------------------------------------
+
+  startCall(conversationId: string, kind: 'audio' | 'video') {
+    return this.req<import('@messaging/protocol').CallSession>(
+      'POST',
+      `/api/v1/conversations/${conversationId}/calls`,
+      { kind },
+    );
+  }
+
+  joinCall(callId: string) {
+    return this.req<import('@messaging/protocol').CallSession>(
+      'POST',
+      `/api/v1/calls/${callId}/join`,
+    );
+  }
+
+  declineCall(callId: string) {
+    return this.req<{ call: import('@messaging/protocol').Call }>(
+      'POST',
+      `/api/v1/calls/${callId}/decline`,
+    );
+  }
+
+  endCall(callId: string) {
+    return this.req<{ call: import('@messaging/protocol').Call }>(
+      'POST',
+      `/api/v1/calls/${callId}/end`,
+    );
+  }
+
   // Web Push: same backend route as mobile push, with platform=web
   registerPushDevice(body: {
     platform: 'ios' | 'android' | 'web';

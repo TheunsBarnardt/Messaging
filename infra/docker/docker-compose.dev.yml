@@ -82,6 +82,25 @@ services:
     networks:
       - messaging-dev
 
+  livekit:
+    image: livekit/livekit-server:v1.7.2
+    container_name: messaging-livekit
+    restart: unless-stopped
+    command: --dev --bind 0.0.0.0
+    environment:
+      LIVEKIT_KEYS: '${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}'
+    ports:
+      - '7880:7880' # WebSocket signaling
+      - '7881:7881' # WebRTC TCP
+      - '7882:7882/udp' # WebRTC UDP fallback
+    networks:
+      - messaging-dev
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '-', 'http://localhost:7880/']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   minio-init:
     image: minio/mc:RELEASE.2024-03-03T00-13-08Z
     container_name: messaging-minio-init

@@ -1,6 +1,9 @@
 import { Socket, Channel } from 'phoenix';
 
 import type {
+  CallActivePayload,
+  CallEndedPayload,
+  CallInvitePayload,
   InboxNew,
   Message,
   MessageSendAck,
@@ -71,6 +74,9 @@ export class MessagingSocket {
     const ch = this.raw().channel(`user:${userId}`, {});
     ch.on('sync:initial', (p: SyncInitial) => handlers.onSyncInitial?.(p));
     ch.on('inbox:new', (p: InboxNew) => handlers.onInboxNew?.(p));
+    ch.on('call:invite', (p: CallInvitePayload) => handlers.onCallInvite?.(p));
+    ch.on('call:active', (p: CallActivePayload) => handlers.onCallActive?.(p));
+    ch.on('call:ended', (p: CallEndedPayload) => handlers.onCallEnded?.(p));
     return {
       join: () =>
         new Promise((resolve, reject) => {
@@ -126,6 +132,9 @@ export class MessagingSocket {
 export interface UserChannelHandlers {
   onSyncInitial?: (p: SyncInitial) => void;
   onInboxNew?: (p: InboxNew) => void;
+  onCallInvite?: (p: CallInvitePayload) => void;
+  onCallActive?: (p: CallActivePayload) => void;
+  onCallEnded?: (p: CallEndedPayload) => void;
 }
 
 export interface UserChannelHandle {

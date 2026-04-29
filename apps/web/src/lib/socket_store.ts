@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import type { ConversationSummary, Message, SyncInitial, InboxNew } from '@messaging/protocol';
 
 import { useAuthStore } from './auth_store';
+import { useCallsStore } from './calls_store';
 import { tryDecrypt } from './conversation_session';
 import { listConversations, putConversation, putMessage, type CachedMessage } from './db';
 import { MessagingSocket, type ConnectionState, type UserChannelHandle } from './socket';
@@ -70,6 +71,16 @@ export const useSocketStore = create<SocketState>((set, get) => ({
           }
         }
         set({ messageTick: get().messageTick + 1 });
+      },
+
+      onCallInvite: (p) => {
+        useCallsStore.getState().setIncoming(p);
+      },
+      onCallActive: (p) => {
+        useCallsStore.getState().noteActive(p);
+      },
+      onCallEnded: (p) => {
+        useCallsStore.getState().noteEnded(p);
       },
 
       onInboxNew: async (p: InboxNew) => {

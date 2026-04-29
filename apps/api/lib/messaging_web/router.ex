@@ -57,6 +57,13 @@ defmodule MessagingWeb.Router do
     # Push notifications
     post "/me/push_devices", PushController, :register
     delete "/me/push_devices/:token", PushController, :unregister
+
+    # Calls (Phase 11)
+    post "/conversations/:id/calls", CallsController, :start
+    get "/calls/:id", CallsController, :show
+    post "/calls/:id/join", CallsController, :join
+    post "/calls/:id/decline", CallsController, :decline
+    post "/calls/:id/end", CallsController, :end_call
   end
 
   if Application.compile_env(:messaging, :dev_routes) do
