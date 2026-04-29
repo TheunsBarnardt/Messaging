@@ -14,7 +14,7 @@
 
 ### Task 0.2 — Tooling Version Pinning
 
-- `.tool-versions` (asdf format): Node 20.11.1, Elixir 1.16.2-otp-26, Erlang 26.2.2, Rust 1.76.0, Python 3.12.2
+- `.tool-versions` (asdf format): Node 20.11.1, Elixir 1.16.2-otp-26, Erlang 26.2.2, Rust 1.76.0 (Python removed — see Deviations)
 - `.nvmrc`: 20.11.1
 - `package.json`: private monorepo root with pnpm@8.15.4 via `packageManager` field
 - `pnpm-workspace.yaml`: apps/_ and packages/_
