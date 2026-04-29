@@ -11,8 +11,8 @@ setup: ## Full first-time setup (idempotent)
 dev: ## Start all services for local dev
 	@echo "not implemented yet"
 
-dev.api: ## Start API server
-	@echo "not implemented yet"
+dev.api: ## Start API server (Phoenix)
+	cd apps/api && mix phx.server
 
 dev.mobile: ## Start mobile dev server
 	@echo "not implemented yet"
@@ -30,7 +30,7 @@ dev.infra.logs: ## Tail logs from local infrastructure
 	$(COMPOSE) logs -f
 
 test: ## Run all tests
-	@echo "not implemented yet"
+	cd apps/api && mix test
 
 lint: ## Run all linters
 	@echo "not implemented yet"
@@ -45,10 +45,10 @@ build: ## Build all artifacts
 	@echo "not implemented yet"
 
 db.migrate: ## Run database migrations
-	@echo "not implemented yet"
+	cd apps/api && mix ecto.migrate
 
-db.reset: ## Reset database
-	@echo "not implemented yet"
+db.reset: ## Reset database (drops + recreates + migrates)
+	cd apps/api && mix ecto.reset
 
 db.seed: ## Seed database
-	@echo "not implemented yet"
+	cd apps/api && mix run priv/repo/seeds.exs

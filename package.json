@@ -16,14 +16,14 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
-      "prettier --write",
+      "prettier --write --ignore-unknown",
       "eslint --fix"
     ],
     "*.{json,md,yml,yaml}": [
-      "prettier --write"
+      "prettier --write --ignore-unknown"
     ],
     "*.{ex,exs}": [
-      "mix format"
+      "bash scripts/mix-format-staged.sh"
     ],
     "*.rs": [
       "cargo fmt --"

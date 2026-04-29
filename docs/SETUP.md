@@ -8,8 +8,8 @@ Install the following tools before getting started:
 | -------------- | ------------- | --------------------------------------- |
 | Node.js        | 20.11.1       | JavaScript runtime                      |
 | pnpm           | 8.15.4        | Package manager (enforced via Corepack) |
-| Elixir         | 1.16.2-otp-26 | Backend runtime                         |
-| Erlang         | 26.2.2        | Elixir VM                               |
+| Elixir         | 1.19.5-otp-28 | Backend runtime                         |
+| Erlang         | 28.x          | Elixir VM                               |
 | Rust           | 1.76.0        | Crypto/MLS bindings                     |
 | Docker         | Latest        | Local infrastructure                    |
 | Docker Compose | v2+           | Service orchestration                   |
@@ -55,6 +55,33 @@ Local dev services are managed via Docker Compose. See `infra/docker/docker-comp
 | Redis      | 6379                       | No auth (dev only)                |
 | MinIO      | 9000 (API), 9001 (Console) | `minioadmin` / `minioadmin`       |
 | Mailhog    | 1025 (SMTP), 8025 (Web UI) | No auth                           |
+
+## Installing Elixir on Windows
+
+Erlang OTP and Elixir are installed via two separate steps on Windows:
+
+```powershell
+# 1. Erlang OTP (winget package id: Erlang.ErlangOTP)
+winget install --id Erlang.ErlangOTP --silent --accept-package-agreements --accept-source-agreements
+
+# 2. Elixir precompiled (no winget package — download release zip)
+mkdir -Force $env:USERPROFILE\.local\elixir
+Invoke-WebRequest "https://github.com/elixir-lang/elixir/releases/download/v1.19.5/elixir-otp-28.zip" -OutFile $env:USERPROFILE\.local\elixir.zip
+Expand-Archive -Path $env:USERPROFILE\.local\elixir.zip -DestinationPath $env:USERPROFILE\.local\elixir -Force
+```
+
+Add to your PATH (System or User environment variables):
+
+- `C:\Program Files\Erlang OTP\bin`
+- `%USERPROFILE%\.local\elixir\bin`
+
+Then in a fresh terminal:
+
+```bash
+mix local.hex --force
+mix local.rebar --force
+mix archive.install hex phx_new 1.7.21
+```
 
 ## Windows-Specific Notes
 

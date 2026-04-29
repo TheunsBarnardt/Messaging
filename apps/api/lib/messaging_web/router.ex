@@ -1,0 +1,43 @@
+defmodule MessagingWeb.Router do
+  use MessagingWeb, :router
+
+  pipeline :api do
+    plug :accepts, ["json"]
+  end
+
+  pipeline :authed do
+    plug MessagingWeb.Plugs.AuthPipeline
+  end
+
+  scope "/api/v1/auth", MessagingWeb do
+    pipe_through :api
+
+    post "/request_otp", AuthController, :request_otp
+    post "/verify_otp", AuthController, :verify_otp
+    post "/refresh", AuthController, :refresh
+  end
+
+  scope "/api/v1/auth", MessagingWeb do
+    pipe_through [:api, :authed]
+
+    post "/logout", AuthController, :logout
+  end
+
+  scope "/api/v1", MessagingWeb do
+    pipe_through [:api, :authed]
+
+    get "/me", UserController, :me
+    patch "/me", UserController, :update_me
+  end
+
+  if Application.compile_env(:messaging, :dev_routes) do
+    import Phoenix.LiveDashboard.Router
+
+    scope "/dev" do
+      pipe_through [:fetch_session, :protect_from_forgery]
+
+      live_dashboard "/dashboard", metrics: MessagingWeb.Telemetry
+      forward "/mailbox", Plug.Swoosh.MailboxPreview
+    end
+  end
+end
