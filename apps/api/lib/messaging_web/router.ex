@@ -77,6 +77,22 @@ defmodule MessagingWeb.Router do
     post "/calls/:id/join", CallsController, :join
     post "/calls/:id/decline", CallsController, :decline
     post "/calls/:id/end", CallsController, :end_call
+
+    # Trust & Safety (Phase 14)
+    get "/me/blocks", ModerationController, :list_blocks
+    post "/me/blocks", ModerationController, :block
+    delete "/me/blocks/:user_id", ModerationController, :unblock
+    post "/reports", ModerationController, :create_report
+
+    # Privacy (Phase 14) — GDPR data export + account deletion
+    get "/me/export", PrivacyController, :export
+    delete "/me/account", PrivacyController, :delete_account
+
+    # Admin moderation (Phase 14) — gated by RequireAdmin plug inside the controller
+    get "/admin/reports", AdminController, :list_reports
+    patch "/admin/reports/:id", AdminController, :review_report
+    post "/admin/users/:id/suspend", AdminController, :suspend
+    post "/admin/users/:id/unsuspend", AdminController, :unsuspend
   end
 
   if Application.compile_env(:messaging, :dev_routes) do

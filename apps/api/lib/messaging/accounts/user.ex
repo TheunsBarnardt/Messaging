@@ -11,7 +11,18 @@ defmodule Messaging.Accounts.User do
     field :display_name, :string
     field :avatar_url, :string
 
+    # Trust & Safety (Phase 14)
+    field :is_admin, :boolean, default: false
+    field :suspended_at, :utc_datetime_usec
+    field :suspension_reason, :string
+
     timestamps()
+  end
+
+  @doc "Changeset used by admin moderation endpoints to suspend / unsuspend."
+  def moderation_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:suspended_at, :suspension_reason])
   end
 
   @doc "Changeset used when a user is first created from a verified OTP."

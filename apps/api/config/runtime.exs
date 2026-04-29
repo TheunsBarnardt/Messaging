@@ -29,6 +29,27 @@ if config_env() == :prod do
   config :messaging, :sms_adapter, Messaging.SMS.Adapters.Twilio
   config :messaging, :push_adapter, Messaging.Push.Adapters.Multi
 
+  # OpenTelemetry (Phase 14). Reads the standard OTLP env vars so the
+  # collector endpoint can be supplied via ECS task env or AWS X-Ray
+  # ADOT sidecar without code changes. No-op when the OTel deps aren't
+  # in the build (see mix.exs commented block).
+  if Code.ensure_loaded?(:opentelemetry) do
+    config :opentelemetry,
+      resource: %{
+        "service.name" => "messaging-api",
+        "service.version" => Application.spec(:messaging, :vsn) |> to_string(),
+        "deployment.environment" => "prod"
+      },
+      span_processor: :batch,
+      traces_exporter: :otlp
+
+    if endpoint = System.get_env("OTEL_EXPORTER_OTLP_ENDPOINT") do
+      config :opentelemetry_exporter,
+        otlp_protocol: :http_protobuf,
+        otlp_endpoint: endpoint
+    end
+  end
+
   config :messaging, :redis,
     host: System.fetch_env!("REDIS_HOST"),
     port: String.to_integer(System.fetch_env!("REDIS_PORT"))

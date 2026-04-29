@@ -73,6 +73,16 @@ defmodule Messaging.MixProject do
       # OpenAPI spec
       {:open_api_spex, "~> 3.18"},
 
+      # OpenTelemetry (Phase 14) — DEPS DECLARED IN COMMENT for the
+      # follow-up commit that pulls them and validates against hex.pm
+      # (this commit was authored without network access).
+      #
+      # {:opentelemetry, "~> 1.5"},
+      # {:opentelemetry_api, "~> 1.4"},
+      # {:opentelemetry_exporter, "~> 1.8"},
+      # {:opentelemetry_phoenix, "~> 2.0"},
+      # {:opentelemetry_ecto, "~> 1.2"},
+
       # Test deps
       {:mox, "~> 1.1", only: :test},
       {:stream_data, "~> 1.0", only: :test}

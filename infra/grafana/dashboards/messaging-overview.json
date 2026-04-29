@@ -1,0 +1,148 @@
+{
+  "annotations": { "list": [] },
+  "title": "Messaging — Overview",
+  "uid": "messaging-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["messaging", "phase-14"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "env",
+        "type": "custom",
+        "current": { "text": "production", "value": "production" },
+        "options": [
+          { "text": "staging", "value": "staging" },
+          { "text": "production", "value": "production" }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Active socket connections",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum(phoenix_socket_connected{environment=\"$env\"})",
+          "datasource": "prometheus",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" } } }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Messages / sec (sent)",
+      "gridPos": { "x": 4, "y": 0, "w": 10, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(messaging_messages_sent_total{environment=\"$env\"}[1m]))",
+          "datasource": "prometheus",
+          "refId": "A",
+          "legendFormat": "all"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Phoenix request latency (p50 / p95 / p99)",
+      "gridPos": { "x": 14, "y": 0, "w": 10, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_duration_seconds_bucket{environment=\"$env\"}[5m])))",
+          "legendFormat": "p50",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_duration_seconds_bucket{environment=\"$env\"}[5m])))",
+          "legendFormat": "p95",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_duration_seconds_bucket{environment=\"$env\"}[5m])))",
+          "legendFormat": "p99",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Push fan-out lag (broadcast → adapter dispatch)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 7 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(messaging_push_dispatch_duration_seconds_bucket{environment=\"$env\"}[5m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Push success / failure rate",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 7 },
+      "targets": [
+        {
+          "expr": "sum(rate(messaging_push_dispatched_total{environment=\"$env\", status=\"ok\"}[1m]))",
+          "legendFormat": "ok",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(messaging_push_dispatched_total{environment=\"$env\", status=\"error\"}[1m]))",
+          "legendFormat": "error",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Repo query duration (p99)",
+      "gridPos": { "x": 0, "y": 15, "w": 8, "h": 7 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(ecto_query_duration_seconds_bucket{environment=\"$env\"}[5m])))",
+          "legendFormat": "p99",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "5xx rate",
+      "gridPos": { "x": 8, "y": 15, "w": 8, "h": 7 },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_total{environment=\"$env\", status=~\"5..\"}[1m]))",
+          "legendFormat": "5xx/sec",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "LiveKit active rooms / participants",
+      "gridPos": { "x": 16, "y": 15, "w": 8, "h": 7 },
+      "targets": [
+        { "expr": "livekit_rooms{environment=\"$env\"}", "legendFormat": "rooms", "refId": "A" },
+        {
+          "expr": "livekit_participants{environment=\"$env\"}",
+          "legendFormat": "participants",
+          "refId": "B"
+        }
+      ]
+    }
+  ]
+}
