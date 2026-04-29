@@ -23,21 +23,27 @@ Recommended: use [asdf](https://asdf-vm.com/) or [mise](https://mise.jdx.dev/) w
 # 1. Clone the repo
 git clone <repo-url> && cd messaging
 
-# 2. Enable Corepack (for pnpm version management)
-corepack enable
-
-# 3. Install dependencies
-pnpm install
-
-# 4. Start local infrastructure (Postgres, Redis, MinIO, Mailhog)
-make dev.infra
-
-# 5. Run database migrations
-make db.migrate
-
-# 6. Start the development server
-make dev
+# 2. Run the bootstrap script — idempotent, safe to re-run
+make setup
 ```
+
+`make setup` will:
+
+- Verify required tools are installed (pnpm, docker, docker compose; warns if asdf/mise are absent)
+- Enable Corepack if pnpm is not on PATH
+- Install language versions from `.tool-versions` (when asdf or mise is present)
+- Run `pnpm install`
+- Start local infrastructure via `docker compose`
+
+Subsequent commands (when implemented in later phases):
+
+```bash
+make db.migrate    # run database migrations (Phase 2+)
+make dev           # start all dev services
+```
+
+To stop local infrastructure: `make dev.infra.down`.
+To tail logs: `make dev.infra.logs`.
 
 ## Local Infrastructure
 
