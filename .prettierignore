@@ -1,0 +1,9 @@
+node_modules
+.next
+.expo
+_build
+deps
+dist
+coverage
+*.min.js
+pnpm-lock.yaml
