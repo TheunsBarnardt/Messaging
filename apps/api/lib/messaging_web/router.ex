@@ -53,6 +53,10 @@ defmodule MessagingWeb.Router do
     post "/conversations/:id/keys", KeysController, :post_wrapped_keys
     get "/conversations/:id/keys", KeysController, :my_wrapped_keys
     get "/conversations/:id/keys/missing", KeysController, :missing_recipients
+
+    # Push notifications
+    post "/me/push_devices", PushController, :register
+    delete "/me/push_devices/:token", PushController, :unregister
   end
 
   if Application.compile_env(:messaging, :dev_routes) do

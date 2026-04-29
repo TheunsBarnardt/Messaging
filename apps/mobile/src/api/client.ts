@@ -197,6 +197,27 @@ export class ApiClient {
   }
 
   // -------------------------------------------------------------------------
+  // Push notifications
+  // -------------------------------------------------------------------------
+
+  registerPushDevice(body: {
+    platform: 'ios' | 'android' | 'web';
+    push_token: string;
+    app_version?: string;
+    device_model?: string;
+  }) {
+    return this.request<{ device: { id: string; platform: string; last_seen_at: string } }>(
+      'POST',
+      '/api/v1/me/push_devices',
+      body,
+    );
+  }
+
+  unregisterPushDevice(token: string) {
+    return this.request<void>('DELETE', `/api/v1/me/push_devices/${token}`);
+  }
+
+  // -------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { runOnce } from '../offline/background_sync';
+import { unregisterPush } from '../push';
 import { getApiClient, useAuthStore } from '../state/auth_store';
 import { useSocketStore } from '../state/socket_store';
 import type { ScreenProps } from '../navigation/types';
@@ -33,6 +34,11 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         text: 'Sign out',
         style: 'destructive',
         onPress: async () => {
+          try {
+            await unregisterPush();
+          } catch {
+            // best-effort
+          }
           try {
             if (refreshToken) await getApiClient().logout(refreshToken);
           } catch {

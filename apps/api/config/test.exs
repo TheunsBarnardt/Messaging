@@ -29,5 +29,9 @@ config :swoosh, :api_client, false
 # Print only warnings and errors during test
 config :logger, level: :warning
 
+# Skip push dispatch by default; tests that exercise pushes opt-in via
+# `Application.put_env(:messaging, :push_enabled, true)` in their setup.
+config :messaging, :push_enabled, false
+
 # Initialize plugs at runtime for faster test compilation
 config :phoenix, :plug_init_mode, :runtime

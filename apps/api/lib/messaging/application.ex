@@ -20,6 +20,7 @@ defmodule Messaging.Application do
       {Registry, keys: :unique, name: Messaging.Conversations.Registry},
       {DynamicSupervisor,
        strategy: :one_for_one, name: Messaging.Conversations.ConversationSupervisor},
+      {Task.Supervisor, name: Messaging.TaskSupervisor},
       MessagingWeb.Endpoint
     ]
 

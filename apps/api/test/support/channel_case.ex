@@ -15,6 +15,7 @@ defmodule MessagingWeb.ChannelCase do
 
   setup tags do
     Messaging.DataCase.setup_sandbox(tags)
+    Messaging.DataCase.kill_conversation_servers()
     :ok
   end
 end

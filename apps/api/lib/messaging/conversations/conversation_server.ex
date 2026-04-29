@@ -174,12 +174,30 @@ defmodule Messaging.Conversations.ConversationServer do
       {:message_new, payload}
     )
 
+    notif = %{
+      conversation_id: conversation_id,
+      message_id: msg.id,
+      seq: msg.seq,
+      sender_id: msg.sender_id
+    }
+
     for member <- Conversations.list_members(conversation_id) do
       PubSub.broadcast(
         Messaging.PubSub,
         "user:" <> member.user_id,
         {:inbox_new, %{conversation_id: conversation_id, seq: msg.seq, message_id: msg.id}}
       )
+
+      # Fan out a push notification to every member except the sender. Async
+      # (Task) so a slow APNs/FCM round-trip doesn't block the conversation
+      # actor. Set `:push_enabled, false` to skip entirely in tests that
+      # don't exercise pushes.
+      if member.user_id != msg.sender_id and
+           Application.get_env(:messaging, :push_enabled, true) do
+        Task.Supervisor.start_child(Messaging.TaskSupervisor, fn ->
+          Messaging.Push.dispatch(member.user_id, notif)
+        end)
+      end
     end
 
     :ok

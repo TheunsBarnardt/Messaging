@@ -11,6 +11,7 @@ import {
   registerBackgroundSyncTask,
   unregisterBackgroundSync,
 } from './src/offline/background_sync';
+import { registerForPushNotifications } from './src/push';
 import { useAuthStore } from './src/state/auth_store';
 import { useSocketStore } from './src/state/socket_store';
 
@@ -33,6 +34,8 @@ export default function App() {
       ensureIdentityKey().catch((err) => console.warn('identity key bootstrap failed', err));
       startSocket().catch((err) => console.warn('socket start failed', err));
       ensureBackgroundSyncRegistered().catch((err) => console.warn('bg sync register failed', err));
+      // Request push permissions + register the device token. Idempotent.
+      registerForPushNotifications().catch((err) => console.warn('push registration failed', err));
     } else if (status === 'unauthenticated') {
       unregisterBackgroundSync().catch(() => undefined);
       clearConversationKeyCache();

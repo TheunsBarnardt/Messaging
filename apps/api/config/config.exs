@@ -83,6 +83,9 @@ config :hammer,
        cleanup_interval_ms: 60_000 * 10
      ]}
 
+# Push adapter — Console in dev (logs only); Multi (APNs+FCM) in prod via runtime.exs
+config :messaging, :push_adapter, Messaging.Push.Adapters.Console
+
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 

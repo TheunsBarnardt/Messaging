@@ -33,6 +33,7 @@ defmodule MessagingWeb.ConnCase do
 
   setup tags do
     Messaging.DataCase.setup_sandbox(tags)
+    Messaging.DataCase.kill_conversation_servers()
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 end

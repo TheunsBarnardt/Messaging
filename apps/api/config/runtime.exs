@@ -27,6 +27,7 @@ if config_env() == :prod do
     metadata: [:request_id, :module, :function, :line]
 
   config :messaging, :sms_adapter, Messaging.SMS.Adapters.Twilio
+  config :messaging, :push_adapter, Messaging.Push.Adapters.Multi
 
   config :messaging, :redis,
     host: System.fetch_env!("REDIS_HOST"),

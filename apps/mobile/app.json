@@ -36,6 +36,13 @@
           "photosPermission": "Allow CPF Messenger to access your photos to share images.",
           "cameraPermission": "Allow CPF Messenger to use your camera to take and share photos."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/adaptive-icon.png",
+          "color": "#007aff"
+        }
       ]
     ],
     "extra": {

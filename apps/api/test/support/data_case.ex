@@ -29,6 +29,7 @@ defmodule Messaging.DataCase do
 
   setup tags do
     Messaging.DataCase.setup_sandbox(tags)
+    Messaging.DataCase.kill_conversation_servers()
     :ok
   end
 
@@ -38,6 +39,26 @@ defmodule Messaging.DataCase do
   def setup_sandbox(tags) do
     pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Messaging.Repo, shared: not tags[:async])
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+  end
+
+  @doc """
+  Terminate any ConversationServer GenServers left over from previous tests.
+  Their internal state references DB rows that have been rolled back, so
+  letting them linger leaks SQL-sandbox connections and corrupts the
+  next test's writes.
+  """
+  def kill_conversation_servers do
+    case Process.whereis(Messaging.Conversations.ConversationSupervisor) do
+      nil ->
+        :ok
+
+      pid ->
+        for {_id, child, _, _} <- DynamicSupervisor.which_children(pid) do
+          if is_pid(child), do: DynamicSupervisor.terminate_child(pid, child)
+        end
+
+        :ok
+    end
   end
 
   @doc """
