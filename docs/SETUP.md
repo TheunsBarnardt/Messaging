@@ -11,7 +11,6 @@ Install the following tools before getting started:
 | Elixir         | 1.16.2-otp-26 | Backend runtime                         |
 | Erlang         | 26.2.2        | Elixir VM                               |
 | Rust           | 1.76.0        | Crypto/MLS bindings                     |
-| Python         | 3.12.2        | Tooling scripts                         |
 | Docker         | Latest        | Local infrastructure                    |
 | Docker Compose | v2+           | Service orchestration                   |
 | GNU Make       | 3.81+         | Task runner                             |

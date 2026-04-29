@@ -58,6 +58,7 @@
 | Added `build` target to Makefile               | Task 0.6 CI references `make build` but Task 0.5 didn't list it                                                                                                                    |
 | Installed prettier alongside husky/lint-staged | Prevents pre-commit hook failure at commit time (lint-staged runs prettier on staged files)                                                                                        |
 | GNU Make 3.81 (via winget) instead of latest   | Chocolatey install failed due to lock file + admin requirements; winget installed GnuWin32 Make 3.81. `make` must be added to PATH manually: `/c/Program Files (x86)/GnuWin32/bin` |
+| Removed Python 3.12.2 from `.tool-versions`    | The plan listed Python but no phase 0–14 has a concrete Python dependency. Removed to avoid misleading contributors. Will add back in the specific phase that introduces it.       |
 
 ## What Was Deferred
 
