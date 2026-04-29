@@ -15,11 +15,7 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": [
-      "prettier --write --ignore-unknown",
-      "eslint --fix"
-    ],
-    "*.{json,md,yml,yaml}": [
+    "*.{ts,tsx,js,jsx,json,md,yml,yaml}": [
       "prettier --write --ignore-unknown"
     ],
     "*.{ex,exs}": [

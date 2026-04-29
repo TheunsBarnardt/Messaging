@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "CPF Messenger",
+    "slug": "cpf-messenger",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "scheme": "cpfmessenger",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "bundleIdentifier": "com.cpfmessenger.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.cpfmessenger.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "usesCleartextTraffic": true
+    },
+    "plugins": ["expo-dev-client", "expo-secure-store"],
+    "extra": {
+      "apiUrl": "http://10.0.2.2:4000",
+      "wsUrl": "ws://10.0.2.2:4000/socket"
+    }
+  }
+}
