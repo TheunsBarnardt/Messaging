@@ -1,7 +1,7 @@
 defmodule MessagingWeb.AuthController do
   use MessagingWeb, :controller
 
-  alias Messaging.{Accounts, Auth}
+  alias Messaging.{Accounts, Auth, Devices}
   alias Messaging.Auth.Guardian
 
   action_fallback MessagingWeb.FallbackController
@@ -24,11 +24,11 @@ defmodule MessagingWeb.AuthController do
 
   def request_otp(_conn, _params), do: {:error, :bad_request, "phone is required"}
 
-  def verify_otp(conn, %{"phone" => phone, "code" => code})
+  def verify_otp(conn, %{"phone" => phone, "code" => code} = params)
       when is_binary(phone) and is_binary(code) do
     case Accounts.verify_otp(phone, code) do
       {:ok, user} ->
-        {:ok, tokens} = Auth.issue_tokens(user)
+        {:ok, tokens} = Auth.issue_tokens(user, device_opts(conn, params))
         json(conn, render_session(user, tokens))
 
       {:error, :invalid_phone} ->
@@ -52,6 +52,24 @@ defmodule MessagingWeb.AuthController do
   end
 
   def refresh(_conn, _params), do: {:error, :bad_request, "refresh_token is required"}
+
+  @doc """
+  Redeem a device-link code minted by an already-signed-in primary device.
+  Returns a fresh session bound to a brand-new Device row — no OTP needed.
+  """
+  def redeem_device_link(conn, %{"code" => code} = params) when is_binary(code) do
+    case Devices.consume_link_code(code) do
+      {:ok, user} ->
+        {:ok, tokens} = Auth.issue_tokens(user, device_opts(conn, params))
+        json(conn, render_session(user, tokens))
+
+      {:error, :invalid_code} ->
+        {:error, :unauthorized, "invalid_or_expired_code"}
+    end
+  end
+
+  def redeem_device_link(_conn, _params),
+    do: {:error, :bad_request, "code is required"}
 
   def logout(conn, _params) do
     case Guardian.Plug.current_token(conn) do
@@ -79,6 +97,28 @@ defmodule MessagingWeb.AuthController do
       refresh_expires_at: tokens.refresh_expires_at,
       user: render_user(user)
     }
+  end
+
+  # Captured at login / link-redeem time and persisted on the Device row.
+  defp device_opts(conn, params) do
+    [
+      name: trim(params["device_name"]),
+      platform: trim(params["platform"]),
+      user_agent: get_req_header(conn, "user-agent") |> List.first() |> trim(),
+      ip_address: format_ip(conn.remote_ip)
+    ]
+    |> Enum.reject(fn {_, v} -> v in [nil, ""] end)
+  end
+
+  defp trim(nil), do: nil
+  defp trim(s) when is_binary(s), do: s |> String.trim() |> nil_if_empty()
+  defp nil_if_empty(""), do: nil
+  defp nil_if_empty(s), do: s
+
+  defp format_ip(nil), do: nil
+
+  defp format_ip(ip) when is_tuple(ip) do
+    ip |> :inet.ntoa() |> to_string()
   end
 
   defp render_user(user) do

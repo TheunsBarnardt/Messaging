@@ -65,8 +65,19 @@ export class ApiClient {
     return this.request<RequestOtpResponse>('POST', '/api/v1/auth/request_otp', { phone });
   }
 
-  verifyOtp(phone: string, code: string) {
-    return this.request<SessionResponse>('POST', '/api/v1/auth/verify_otp', { phone, code });
+  verifyOtp(phone: string, code: string, opts: { device_name?: string; platform?: string } = {}) {
+    return this.request<SessionResponse>('POST', '/api/v1/auth/verify_otp', {
+      phone,
+      code,
+      ...opts,
+    });
+  }
+
+  redeemDeviceLink(code: string, opts: { device_name?: string; platform?: string } = {}) {
+    return this.request<SessionResponse>('POST', '/api/v1/auth/redeem_device_link', {
+      code,
+      ...opts,
+    });
   }
 
   refreshToken(refresh_token: string) {
@@ -193,6 +204,28 @@ export class ApiClient {
     return this.request<{ missing: string[]; key_version: number }>(
       'GET',
       `/api/v1/conversations/${conversationId}/keys/missing?key_version=${keyVersion}`,
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Linked devices (Phase 12)
+  // -------------------------------------------------------------------------
+
+  listDevices() {
+    return this.request<{ devices: import('@messaging/protocol').DeviceSummary[] }>(
+      'GET',
+      '/api/v1/me/devices',
+    );
+  }
+
+  revokeDevice(id: string) {
+    return this.request<void>('DELETE', `/api/v1/me/devices/${id}`);
+  }
+
+  createDeviceLink() {
+    return this.request<import('@messaging/protocol').DeviceLinkCode>(
+      'POST',
+      '/api/v1/me/device_links',
     );
   }
 

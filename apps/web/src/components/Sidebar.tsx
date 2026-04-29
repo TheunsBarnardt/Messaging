@@ -22,9 +22,14 @@ export default function Sidebar({ selectedId, connection, userName, onSignOut }:
           <div className="font-bold">{userName || 'You'}</div>
           <div className="text-xs text-gray-500 capitalize">{connection}</div>
         </div>
-        <button onClick={onSignOut} className="text-xs text-red-600 hover:underline">
-          Sign out
-        </button>
+        <div className="flex flex-col items-end gap-1">
+          <Link href="/app/devices" className="text-xs text-brand hover:underline">
+            Linked devices
+          </Link>
+          <button onClick={onSignOut} className="text-xs text-red-600 hover:underline">
+            Sign out
+          </button>
+        </div>
       </header>
 
       <div className="flex-1 overflow-y-auto">

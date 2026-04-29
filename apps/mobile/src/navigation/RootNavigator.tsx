@@ -15,6 +15,8 @@ import SettingsScreen from '../screens/SettingsScreen';
 import NewGroupScreen from '../screens/NewGroupScreen';
 import GroupInfoScreen from '../screens/GroupInfoScreen';
 import InviteRedeemScreen from '../screens/InviteRedeemScreen';
+import DevicesScreen from '../screens/DevicesScreen';
+import LinkDeviceScreen from '../screens/LinkDeviceScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -37,6 +39,11 @@ export default function RootNavigator() {
               name="OtpEntry"
               component={OtpEntryScreen}
               options={{ title: 'Verify' }}
+            />
+            <Stack.Screen
+              name="LinkDevice"
+              component={LinkDeviceScreen}
+              options={{ title: 'Link device' }}
             />
           </>
         ) : (
@@ -67,6 +74,11 @@ export default function RootNavigator() {
               name="Settings"
               component={SettingsScreen}
               options={{ title: 'Settings' }}
+            />
+            <Stack.Screen
+              name="Devices"
+              component={DevicesScreen}
+              options={{ title: 'Linked devices' }}
             />
           </>
         )}

@@ -15,6 +15,7 @@ defmodule MessagingWeb.Router do
     post "/request_otp", AuthController, :request_otp
     post "/verify_otp", AuthController, :verify_otp
     post "/refresh", AuthController, :refresh
+    post "/redeem_device_link", AuthController, :redeem_device_link
   end
 
   scope "/api/v1/auth", MessagingWeb do
@@ -57,6 +58,11 @@ defmodule MessagingWeb.Router do
     # Push notifications
     post "/me/push_devices", PushController, :register
     delete "/me/push_devices/:token", PushController, :unregister
+
+    # Linked devices (Phase 12)
+    get "/me/devices", DevicesController, :index
+    delete "/me/devices/:id", DevicesController, :delete
+    post "/me/device_links", DevicesController, :create_link
 
     # Calls (Phase 11)
     post "/conversations/:id/calls", CallsController, :start

@@ -8,7 +8,8 @@ import { getApiClient, useAuthStore } from '@/lib/auth_store';
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [stage, setStage] = useState<'phone' | 'code'>('phone');
+  const [stage, setStage] = useState<'phone' | 'code' | 'link'>('phone');
+  const [linkCode, setLinkCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const setSession = useAuthStore((s) => s.setSession);
@@ -19,7 +20,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await getApiClient().requestOtp(phone);
-      setStage('code');
+      setStage('code' as const);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : String(err));
     } finally {
@@ -32,7 +33,10 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      const res = await getApiClient().verifyOtp(phone, code);
+      const res = await getApiClient().verifyOtp(phone, code, {
+        device_name: deviceName(),
+        platform: 'web',
+      });
       setSession({
         accessToken: res.access_token,
         refreshToken: res.refresh_token,
@@ -109,8 +113,81 @@ export default function LoginPage() {
           </form>
         )}
 
+        {stage === 'link' && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              setBusy(true);
+              try {
+                const res = await getApiClient().redeemDeviceLink(linkCode, {
+                  device_name: deviceName(),
+                  platform: 'web',
+                });
+                setSession({
+                  accessToken: res.access_token,
+                  refreshToken: res.refresh_token,
+                  user: res.user,
+                });
+              } catch (err) {
+                setError(err instanceof ApiClientError ? err.message : String(err));
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="space-y-4"
+          >
+            <p className="text-sm text-gray-600">
+              Enter the 6-character code shown on your already-signed-in device.
+            </p>
+            <input
+              type="text"
+              value={linkCode}
+              onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
+              maxLength={6}
+              placeholder="ABC123"
+              className="w-full border rounded-md px-3 py-2 font-mono tracking-widest text-center text-xl"
+              required
+              autoFocus
+            />
+            <button
+              type="submit"
+              disabled={busy || linkCode.length !== 6}
+              className="w-full py-2 bg-brand text-white rounded-md disabled:opacity-50"
+            >
+              {busy ? 'Linking…' : 'Link this device'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStage('phone')}
+              className="w-full text-sm text-gray-500"
+            >
+              Use phone instead
+            </button>
+          </form>
+        )}
+
+        {stage === 'phone' && (
+          <button
+            type="button"
+            onClick={() => setStage('link')}
+            className="w-full mt-4 text-sm text-brand hover:underline"
+          >
+            Already have an account? Link from another device
+          </button>
+        )}
+
         {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
       </div>
     </main>
   );
+}
+
+function deviceName(): string {
+  if (typeof window === 'undefined') return 'Web';
+  const ua = navigator.userAgent;
+  if (ua.includes('Chrome')) return 'Chrome on web';
+  if (ua.includes('Firefox')) return 'Firefox on web';
+  if (ua.includes('Safari')) return 'Safari on web';
+  return 'Web';
 }

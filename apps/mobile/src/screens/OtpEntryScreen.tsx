@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import {
   ActivityIndicator,
   Alert,
@@ -28,7 +29,10 @@ export default function OtpEntryScreen({ route }: ScreenProps<'OtpEntry'>) {
 
     setBusy(true);
     try {
-      const session = await getApiClient().verifyOtp(phone, code);
+      const session = await getApiClient().verifyOtp(phone, code, {
+        device_name: `${Platform.OS === 'ios' ? 'iPhone' : 'Android'} app`,
+        platform: Platform.OS,
+      });
       await setSession(session);
       // Navigation will react to auth status change.
     } catch (err) {

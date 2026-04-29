@@ -72,6 +72,15 @@ export default function PhoneEntryScreen({ navigation }: ScreenProps<'PhoneEntry
           <Text style={styles.buttonText}>Continue</Text>
         )}
       </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={() => navigation.navigate('LinkDevice')}
+        style={{ marginTop: 16, alignItems: 'center' }}
+      >
+        <Text style={{ color: '#075E54', fontSize: 14 }}>
+          Already signed in elsewhere? Link with a code
+        </Text>
+      </TouchableOpacity>
     </KeyboardAvoidingView>
   );
 }

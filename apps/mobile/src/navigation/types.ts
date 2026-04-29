@@ -8,6 +8,8 @@ export type RootStackParamList = {
   Chat: { conversationId: string; title?: string };
   Profile: undefined;
   Settings: undefined;
+  Devices: undefined;
+  LinkDevice: undefined;
   NewGroup: undefined;
   GroupInfo: { conversationId: string };
   InviteRedeem: { token: string };

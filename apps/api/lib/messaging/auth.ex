@@ -24,9 +24,16 @@ defmodule Messaging.Auth do
           refresh_expires_at: DateTime.t()
         }
 
-  @doc "Issue a fresh access + refresh token pair for the given user."
-  @spec issue_tokens(User.t()) :: {:ok, tokens()} | {:error, term()}
-  def issue_tokens(%User{} = user) do
+  @doc """
+  Issue a fresh access + refresh token pair for the given user.
+
+  Optionally accepts device metadata (`name`, `platform`, `user_agent`,
+  `ip_address`) — when present, a `Messaging.Devices.Device` row is
+  created and the refresh token's `jti` is stored on it for
+  per-device revocation.
+  """
+  @spec issue_tokens(User.t(), keyword()) :: {:ok, tokens()} | {:error, term()}
+  def issue_tokens(%User{} = user, opts \\ []) do
     with {:ok, access, access_claims} <-
            Guardian.encode_and_sign(user, %{"typ" => "access"},
              token_type: "access",
@@ -37,7 +44,8 @@ defmodule Messaging.Auth do
              token_type: "refresh",
              ttl: @refresh_ttl
            ),
-         :ok <- record_refresh(refresh_claims) do
+         :ok <- record_refresh(refresh_claims),
+         :ok <- maybe_create_device(user, refresh_claims, opts) do
       {:ok,
        %{
          access_token: access,
@@ -45,6 +53,24 @@ defmodule Messaging.Auth do
          access_expires_at: claim_to_datetime(access_claims["exp"]),
          refresh_expires_at: claim_to_datetime(refresh_claims["exp"])
        }}
+    end
+  end
+
+  defp maybe_create_device(_user, _claims, []), do: :ok
+
+  defp maybe_create_device(user, %{"jti" => jti}, opts) do
+    attrs = %{
+      name: opts[:name],
+      platform: opts[:platform],
+      user_agent: opts[:user_agent],
+      ip_address: opts[:ip_address],
+      refresh_jti: jti,
+      last_seen_at: DateTime.utc_now()
+    }
+
+    case Messaging.Devices.create(user, attrs) do
+      {:ok, _device} -> :ok
+      {:error, _cs} -> :ok
     end
   end
 

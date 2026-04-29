@@ -173,6 +173,25 @@ export interface MemberEventPayload {
 }
 
 // ---------------------------------------------------------------------------
+// Linked devices (Phase 12)
+// ---------------------------------------------------------------------------
+
+export interface DeviceSummary {
+  id: Uuid;
+  name: string | null;
+  platform: string | null;
+  user_agent: string | null;
+  ip_address: string | null;
+  last_seen_at: string;
+  created_at: string;
+}
+
+export interface DeviceLinkCode {
+  code: string;
+  expires_at: string;
+}
+
+// ---------------------------------------------------------------------------
 // Calls (Phase 11)
 // ---------------------------------------------------------------------------
 

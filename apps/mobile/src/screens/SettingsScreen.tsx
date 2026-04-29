@@ -61,6 +61,10 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         <Text style={styles.rowText}>Edit profile</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity style={styles.row} onPress={() => navigation.navigate('Devices')}>
+        <Text style={styles.rowText}>Linked devices</Text>
+      </TouchableOpacity>
+
       <TouchableOpacity style={styles.row} onPress={syncNow} disabled={syncing}>
         <Text style={styles.rowText}>{syncing ? 'Syncing…' : 'Sync now'}</Text>
       </TouchableOpacity>
