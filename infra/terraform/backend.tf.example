@@ -1,0 +1,12 @@
+# Rename this file to `backend.tf` and fill in the bucket / table.
+# Uses Terraform workspaces to multiplex environments.
+
+terraform {
+  backend "s3" {
+    bucket         = "<your-tf-state-bucket>"
+    key            = "messaging/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "terraform-locks"
+    encrypt        = true
+  }
+}

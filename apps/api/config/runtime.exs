@@ -44,12 +44,23 @@ if config_env() == :prod do
     auth_token: System.fetch_env!("TWILIO_AUTH_TOKEN"),
     from: System.fetch_env!("TWILIO_FROM_NUMBER")
 
+  # Phase 13: ECS passes DB_* component env vars (sourced from
+  # Secrets Manager). Fall back to a single DATABASE_URL for
+  # compatibility with simpler hosting (Fly, render).
   database_url =
     System.get_env("DATABASE_URL") ||
-      raise """
-      environment variable DATABASE_URL is missing.
-      For example: ecto://USER:PASS@HOST/DATABASE
-      """
+      case {System.get_env("DB_HOST"), System.get_env("DB_NAME"), System.get_env("DB_USER"),
+            System.get_env("DB_PASSWORD")} do
+        {host, name, user, pass}
+        when is_binary(host) and is_binary(name) and is_binary(user) and is_binary(pass) ->
+          port = System.get_env("DB_PORT") || "5432"
+          "ecto://#{URI.encode(user)}:#{URI.encode(pass)}@#{host}:#{port}/#{name}"
+
+        _ ->
+          raise """
+          environment variable DATABASE_URL is missing (or DB_HOST/DB_NAME/DB_USER/DB_PASSWORD).
+          """
+      end
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
@@ -64,10 +75,14 @@ if config_env() == :prod do
   # want to use a different value for prod and you most likely don't want
   # to check this value into version control, so we use an environment
   # variable instead.
+  # Phase 13: Allow SECRET_KEY_BASE to default to GUARDIAN_SECRET_KEY when
+  # the deploy doesn't separately mint one. Phoenix uses it for cookie
+  # signing only — we don't rely on cookies, but the value must exist.
   secret_key_base =
     System.get_env("SECRET_KEY_BASE") ||
+      System.get_env("GUARDIAN_SECRET_KEY") ||
       raise """
-      environment variable SECRET_KEY_BASE is missing.
+      environment variable SECRET_KEY_BASE (or GUARDIAN_SECRET_KEY) is missing.
       You can generate one by calling: mix phx.gen.secret
       """
 

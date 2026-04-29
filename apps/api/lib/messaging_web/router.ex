@@ -9,6 +9,13 @@ defmodule MessagingWeb.Router do
     plug MessagingWeb.Plugs.AuthPipeline
   end
 
+  # Public health probe — used by the ALB target group + container
+  # orchestrator. No auth, no rate limit.
+  scope "/api/v1", MessagingWeb do
+    pipe_through :api
+    get "/health", HealthController, :show
+  end
+
   scope "/api/v1/auth", MessagingWeb do
     pipe_through :api
 
