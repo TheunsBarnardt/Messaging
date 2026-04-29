@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { ConversationChannelHandle } from '../api/socket';
+import { tryDecrypt } from '../crypto/conversation_session';
 import { upsertMessage, upsertMember, removeMember } from '../db/repo';
 import { useSocketStore } from '../state/socket_store';
 
@@ -22,8 +23,21 @@ export function useConversationChannel(conversationId: string) {
 
     let cancelled = false;
     const handle = socket.conversationChannel(conversationId, {
-      onMessageNew: (msg) => {
-        upsertMessage(msg).catch((e) => console.warn('upsertMessage', e));
+      onMessageNew: async (msg) => {
+        // Decrypt body_ciphertext if present and we have a conversation key.
+        let bodyPlaintext = msg.body_plaintext ?? null;
+        if (msg.body_ciphertext) {
+          try {
+            const decrypted = await tryDecrypt(conversationId, msg.body_ciphertext);
+            if (decrypted != null) bodyPlaintext = decrypted;
+          } catch (e) {
+            console.warn('decrypt failed for message', msg.id, e);
+          }
+        }
+
+        upsertMessage({ ...msg, body_plaintext: bodyPlaintext }).catch((e) =>
+          console.warn('upsertMessage', e),
+        );
       },
       onMember: (payload, kind) => {
         const p = payload as { user_id?: string };

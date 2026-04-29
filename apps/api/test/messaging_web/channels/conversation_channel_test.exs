@@ -126,4 +126,32 @@ defmodule MessagingWeb.ConversationChannelTest do
     ref2 = Phoenix.ChannelTest.push(alice, "typing:start", %{})
     assert_reply ref2, :ok, %{broadcast: false, throttled: true}
   end
+
+  test "message:send accepts body_ciphertext (base64) and round-trips it", %{
+    alice_socket: alice
+  } do
+    raw = <<1, 2, 3, 4, 5, 6, 7, 8, 9, 10>>
+    b64 = Base.encode64(raw, padding: false)
+
+    ref =
+      Phoenix.ChannelTest.push(alice, "message:send", %{
+        "body_ciphertext" => b64,
+        "client_msg_id" => "ct-1"
+      })
+
+    assert_reply ref, :ok, %{seq: 1}
+    assert_push "message:new", payload
+    assert payload.body_ciphertext == b64
+    assert payload.body_plaintext == nil
+  end
+
+  test "rejects malformed body_ciphertext", %{alice_socket: alice} do
+    ref =
+      Phoenix.ChannelTest.push(alice, "message:send", %{
+        "body_ciphertext" => "not!!!base64!!!",
+        "client_msg_id" => "bad-ct"
+      })
+
+    assert_reply ref, :error, %{reason: "invalid_ciphertext"}
+  end
 end

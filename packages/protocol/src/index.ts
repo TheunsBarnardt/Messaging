@@ -144,9 +144,13 @@ export interface SyncSinceResponse {
 }
 
 export interface MessageSendRequest {
-  body: string;
+  /** Plaintext body — kept for the dev path. New clients should use `body_ciphertext`. */
+  body?: string;
+  /** Base64 of the encrypted message body (Phase 8+). */
+  body_ciphertext?: string;
   client_msg_id: string;
   content_type?: ContentType;
+  media_id?: Uuid;
 }
 export interface MessageSendAck {
   server_msg_id: Uuid;

@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { getDb } from '../db';
 import { outboundQueue } from '../db/schema';
 import { insertOptimisticMessage, markMessageFailed, markMessageSent } from '../db/repo';
+import { tryEncrypt } from '../crypto/conversation_session';
 import type { MessagingSocket } from '../api/socket';
 import type { MessageSendAck } from '@messaging/protocol';
 
@@ -108,11 +109,24 @@ export class Outbox {
     await ch.join();
 
     try {
-      return await ch.sendMessage({
-        body,
-        client_msg_id: clientMsgId,
-        content_type: 'text',
-      });
+      // Try to encrypt under the conversation key. If we can't establish
+      // one yet (e.g. peer hasn't registered an identity key), fall back
+      // to plaintext — the server still accepts it during the migration.
+      const ciphertext = await tryEncrypt(conversationId, body);
+
+      return await ch.sendMessage(
+        ciphertext
+          ? {
+              body_ciphertext: ciphertext,
+              client_msg_id: clientMsgId,
+              content_type: 'text',
+            }
+          : {
+              body,
+              client_msg_id: clientMsgId,
+              content_type: 'text',
+            },
+      );
     } finally {
       ch.leave();
     }

@@ -122,6 +122,27 @@ defmodule MessagingWeb.ConversationChannel do
   # Helpers
   # ---------------------------------------------------------------------------
 
+  # Encrypted body — the canonical Phase 8+ path. `body_ciphertext` is base64
+  # of an opaque blob produced by the client (typically nonce || ciphertext).
+  defp validate_send(%{"body_ciphertext" => b64} = params) when is_binary(b64) do
+    case decode_b64(b64) do
+      {:ok, ct} ->
+        {:ok,
+         %{
+           body_ciphertext: ct,
+           body_plaintext: nil,
+           content_type: parse_content_type(params["content_type"]),
+           client_msg_id: stringify(params["client_msg_id"]),
+           media_id: stringify(params["media_id"])
+         }}
+
+      :error ->
+        {:error, "invalid_ciphertext"}
+    end
+  end
+
+  # Plaintext body — kept for the dev path / pre-Phase 8 clients. New clients
+  # should send body_ciphertext.
   defp validate_send(%{"body" => body} = params) when is_binary(body) do
     {:ok,
      %{
@@ -132,7 +153,7 @@ defmodule MessagingWeb.ConversationChannel do
      }}
   end
 
-  # Media-only message (caption optional).
+  # Media-only message (no body, no ciphertext).
   defp validate_send(%{"media_id" => media_id} = params) when is_binary(media_id) do
     {:ok,
      %{
@@ -144,6 +165,19 @@ defmodule MessagingWeb.ConversationChannel do
   end
 
   defp validate_send(_), do: {:error, "bad_request"}
+
+  defp decode_b64(b64) do
+    case Base.decode64(b64, padding: false) do
+      {:ok, bytes} ->
+        {:ok, bytes}
+
+      :error ->
+        case Base.decode64(b64) do
+          {:ok, bytes} -> {:ok, bytes}
+          :error -> :error
+        end
+    end
+  end
 
   defp validate_media(nil, _user_id, _conv_id), do: :ok
 

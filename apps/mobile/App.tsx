@@ -4,6 +4,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import RootNavigator from './src/navigation/RootNavigator';
+import { clearConversationKeyCache } from './src/crypto/conversation_session';
+import { ensureIdentityKey } from './src/crypto';
 import {
   ensureBackgroundSyncRegistered,
   registerBackgroundSyncTask,
@@ -27,10 +29,16 @@ export default function App() {
 
   useEffect(() => {
     if (status === 'authenticated') {
+      // Generate + upload identity key on first auth; idempotent on later launches.
+      ensureIdentityKey().catch((err) => console.warn('identity key bootstrap failed', err));
       startSocket().catch((err) => console.warn('socket start failed', err));
       ensureBackgroundSyncRegistered().catch((err) => console.warn('bg sync register failed', err));
     } else if (status === 'unauthenticated') {
       unregisterBackgroundSync().catch(() => undefined);
+      clearConversationKeyCache();
+      // Note: we deliberately keep the identity secret in SecureStore across
+      // sign-out/in cycles for the same user. Clearing it would invalidate
+      // every wrapped key on the server. Wipe it only on app reinstall.
     }
   }, [status, startSocket]);
 

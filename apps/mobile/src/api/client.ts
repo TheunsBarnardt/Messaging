@@ -142,6 +142,61 @@ export class ApiClient {
   }
 
   // -------------------------------------------------------------------------
+  // E2E identity & conversation keys
+  // -------------------------------------------------------------------------
+
+  uploadIdentityKey(identityPublicKeyBase64: string) {
+    return this.request<{
+      key: { user_id: string; identity_public_key: string; version: number };
+    }>('POST', '/api/v1/me/keys', { identity_public_key: identityPublicKeyBase64 });
+  }
+
+  getUserIdentityKey(userId: string) {
+    return this.request<{
+      key: { user_id: string; identity_public_key: string; version: number };
+    }>('GET', `/api/v1/users/${userId}/keys`);
+  }
+
+  lookupIdentityKeys(userIds: string[]) {
+    return this.request<{ keys: Record<string, string> }>('POST', '/api/v1/users/lookup_keys', {
+      user_ids: userIds,
+    });
+  }
+
+  postWrappedKeys(
+    conversationId: string,
+    body: {
+      key_version?: number;
+      entries: { recipient_id: string; wrapped_key: string }[];
+    },
+  ) {
+    return this.request<{ stored: number }>(
+      'POST',
+      `/api/v1/conversations/${conversationId}/keys`,
+      body,
+    );
+  }
+
+  getMyWrappedKeys(conversationId: string) {
+    return this.request<{
+      keys: {
+        conversation_id: string;
+        recipient_id: string;
+        sender_id: string | null;
+        key_version: number;
+        wrapped_key: string;
+      }[];
+    }>('GET', `/api/v1/conversations/${conversationId}/keys`);
+  }
+
+  getMissingKeyRecipients(conversationId: string, keyVersion = 1) {
+    return this.request<{ missing: string[]; key_version: number }>(
+      'GET',
+      `/api/v1/conversations/${conversationId}/keys/missing?key_version=${keyVersion}`,
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------
 

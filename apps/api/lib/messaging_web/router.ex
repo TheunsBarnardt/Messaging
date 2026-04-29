@@ -45,6 +45,14 @@ defmodule MessagingWeb.Router do
     post "/media/uploads", MediaController, :create_upload
     post "/media/uploads/:id/complete", MediaController, :complete_upload
     get "/media/:id/url", MediaController, :download_url
+
+    # E2E identity & conversation keys
+    post "/me/keys", KeysController, :upsert_my_key
+    get "/users/:id/keys", KeysController, :show_user_key
+    post "/users/lookup_keys", KeysController, :lookup_keys
+    post "/conversations/:id/keys", KeysController, :post_wrapped_keys
+    get "/conversations/:id/keys", KeysController, :my_wrapped_keys
+    get "/conversations/:id/keys/missing", KeysController, :missing_recipients
   end
 
   if Application.compile_env(:messaging, :dev_routes) do

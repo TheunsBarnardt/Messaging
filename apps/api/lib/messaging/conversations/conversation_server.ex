@@ -194,7 +194,7 @@ defmodule Messaging.Conversations.ConversationServer do
       seq: m.seq,
       content_type: m.content_type,
       body_plaintext: m.body_plaintext,
-      body_ciphertext: m.body_ciphertext,
+      body_ciphertext: encode_ciphertext(m.body_ciphertext),
       client_msg_id: m.client_msg_id,
       media_id: m.media_id,
       inserted_at: m.inserted_at,
@@ -202,4 +202,7 @@ defmodule Messaging.Conversations.ConversationServer do
       deleted_at: m.deleted_at
     }
   end
+
+  defp encode_ciphertext(nil), do: nil
+  defp encode_ciphertext(b) when is_binary(b), do: Base.encode64(b, padding: false)
 end

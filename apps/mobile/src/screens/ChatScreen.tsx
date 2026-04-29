@@ -133,8 +133,6 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
           body: '',
           client_msg_id: clientMsgId,
           content_type: 'image',
-          // @ts-expect-error — protocol's MessageSendRequest is text-only;
-          // server accepts media_id (typed in MediaMessageSendRequest).
           media_id: result.mediaId,
         });
       } finally {
