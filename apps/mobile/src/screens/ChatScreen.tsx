@@ -1,5 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -10,18 +12,22 @@ import {
   View,
 } from 'react-native';
 
-import { listMessages } from '../db/repo';
+import { listMessages, upsertMessage } from '../db/repo';
 import { useConversationChannel } from '../hooks/useConversationChannel';
+import { pickResizeAndUploadImage } from '../media/image_upload';
 import { outbox } from '../offline/outbox';
 import { useAuthStore } from '../state/auth_store';
 import { useSocketStore } from '../state/socket_store';
 import type { ScreenProps } from '../navigation/types';
+import MediaImage from '../ui/MediaImage';
 
 interface Msg {
   id: string;
   seq: number;
   senderId: string | null;
   body: string | null;
+  contentType: string;
+  mediaId: string | null;
   insertedAt: Date;
   sendStatus: 'sending' | 'sent' | 'failed';
   mergedAt: Date | null;
@@ -58,6 +64,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
         seq: m.seq,
         senderId: m.senderId,
         body: m.bodyPlaintext,
+        contentType: m.contentType,
+        mediaId: m.mediaId,
         insertedAt: m.insertedAt,
         sendStatus: m.sendStatus as Msg['sendStatus'],
         mergedAt: m.mergedAt,
@@ -88,6 +96,61 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
     refresh();
   }, [draft, conversationId, user, refresh]);
 
+  const socket = useSocketStore((s) => s.socket);
+  const [attaching, setAttaching] = useState(false);
+
+  const sendImage = useCallback(async () => {
+    if (!user || !socket || attaching) return;
+    setAttaching(true);
+    try {
+      const result = await pickResizeAndUploadImage({ conversationId });
+      if (!result) return; // user cancelled
+
+      // Insert an optimistic image row so the bubble renders immediately
+      // from the local file URI while we wait for the server ack.
+      const optimisticId = 'opt-img-' + result.mediaId;
+      await upsertMessage(
+        {
+          id: optimisticId,
+          conversation_id: conversationId,
+          sender_id: user.id,
+          seq: 1_000_000_000,
+          content_type: 'image',
+          media_id: result.mediaId,
+          inserted_at: new Date().toISOString(),
+          edited_at: null,
+          deleted_at: null,
+        },
+        'sending',
+      );
+      refresh();
+
+      const clientMsgId = `${user.id}-img-${Date.now()}`;
+      const ch = socket.conversationChannel(conversationId, {});
+      await ch.join();
+      try {
+        await ch.sendMessage({
+          body: '',
+          client_msg_id: clientMsgId,
+          content_type: 'image',
+          // @ts-expect-error — protocol's MessageSendRequest is text-only;
+          // server accepts media_id (typed in MediaMessageSendRequest).
+          media_id: result.mediaId,
+        });
+      } finally {
+        ch.leave();
+      }
+
+      // The server's `message:new` broadcast (handled by the live channel
+      // hook) will replace the optimistic row.
+      refresh();
+    } catch (e) {
+      Alert.alert('Could not send image', String((e as Error).message));
+    } finally {
+      setAttaching(false);
+    }
+  }, [user, socket, conversationId, attaching, refresh]);
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -108,13 +171,24 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         renderItem={({ item }) => {
           const isMine = item.senderId === user?.id;
+          const isImage = item.contentType === 'image' && !!item.mediaId;
+
           return (
             <View>
-              <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs]}>
-                <Text style={isMine ? styles.bubbleTextMine : styles.bubbleTextTheirs}>
-                  {item.body ?? '(empty)'}
-                </Text>
-                {isMine ? (
+              <View
+                style={[
+                  isImage ? styles.imageBubble : styles.bubble,
+                  isMine ? styles.bubbleMine : styles.bubbleTheirs,
+                ]}
+              >
+                {isImage ? (
+                  <MediaImage mediaId={item.mediaId!} />
+                ) : (
+                  <Text style={isMine ? styles.bubbleTextMine : styles.bubbleTextTheirs}>
+                    {item.body ?? '(empty)'}
+                  </Text>
+                )}
+                {isMine && !isImage ? (
                   <Text style={styles.tick}>
                     {item.sendStatus === 'sending'
                       ? '⌛'
@@ -135,6 +209,17 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       />
 
       <View style={styles.composer}>
+        <TouchableOpacity
+          style={[styles.attachBtn, attaching && styles.sendBtnDisabled]}
+          onPress={sendImage}
+          disabled={attaching}
+        >
+          {attaching ? (
+            <ActivityIndicator color="#666" />
+          ) : (
+            <Text style={styles.attachBtnText}>📷</Text>
+          )}
+        </TouchableOpacity>
         <TextInput
           style={styles.input}
           value={draft}
@@ -205,6 +290,24 @@ const styles = StyleSheet.create({
   },
   sendBtnDisabled: { opacity: 0.5 },
   sendBtnText: { color: '#fff', fontWeight: '600' },
+  attachBtn: {
+    backgroundColor: '#f0f0f0',
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginRight: 8,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachBtnText: { fontSize: 18 },
+  imageBubble: {
+    maxWidth: '75%',
+    padding: 4,
+    borderRadius: 16,
+    marginVertical: 3,
+    overflow: 'hidden',
+  },
   connBanner: {
     backgroundColor: '#fffae6',
     paddingVertical: 4,

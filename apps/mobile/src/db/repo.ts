@@ -67,6 +67,7 @@ export async function upsertMessage(
     editedAt: msg.edited_at ? new Date(msg.edited_at) : null,
     deletedAt: msg.deleted_at ? new Date(msg.deleted_at) : null,
     sendStatus,
+    mediaId: msg.media_id ?? null,
   };
   await db.insert(messages).values(row).onConflictDoUpdate({ target: messages.id, set: row });
 }

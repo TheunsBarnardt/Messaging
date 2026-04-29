@@ -53,6 +53,7 @@ export interface Message {
   body_plaintext?: string | null;
   body_ciphertext?: string | null;
   client_msg_id?: string | null;
+  media_id?: Uuid | null;
   inserted_at: string;
   edited_at: string | null;
   deleted_at: string | null;
@@ -165,6 +166,64 @@ export interface InboxNew {
 export interface MemberEventPayload {
   user_id: Uuid;
   actor_id: Uuid;
+}
+
+// ---------------------------------------------------------------------------
+// Media
+// ---------------------------------------------------------------------------
+
+export type MediaKind = 'image' | 'video' | 'audio' | 'file';
+export type MediaStatus = 'pending' | 'uploaded' | 'failed';
+
+export interface CreateUploadRequest {
+  kind: MediaKind;
+  content_type: string;
+  conversation_id?: Uuid;
+}
+
+export interface CreateUploadResponse {
+  upload: {
+    id: Uuid;
+    kind: MediaKind;
+    content_type: string;
+    upload_url: string;
+    expires_at: string;
+  };
+}
+
+export interface CompleteUploadRequest {
+  byte_size?: number;
+  sha256?: string;
+  width?: number;
+  height?: number;
+  duration_ms?: number;
+}
+
+export interface MediaAsset {
+  id: Uuid;
+  kind: MediaKind;
+  status: MediaStatus;
+  content_type: string;
+  byte_size: number | null;
+  width: number | null;
+  height: number | null;
+  duration_ms: number | null;
+}
+
+export interface MediaAssetResponse {
+  asset: MediaAsset;
+}
+
+export interface DownloadUrlResponse {
+  url: string;
+  content_type: string;
+  byte_size: number | null;
+  expires_at: string;
+}
+
+// Extends Phase 5 — MessageSendRequest now optionally carries a media_id.
+export interface MediaMessageSendRequest extends MessageSendRequest {
+  media_id?: Uuid;
 }
 
 // ---------------------------------------------------------------------------

@@ -27,7 +27,17 @@
       "predictiveBackGestureEnabled": false,
       "usesCleartextTraffic": true
     },
-    "plugins": ["expo-dev-client", "expo-secure-store"],
+    "plugins": [
+      "expo-dev-client",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow CPF Messenger to access your photos to share images.",
+          "cameraPermission": "Allow CPF Messenger to use your camera to take and share photos."
+        }
+      ]
+    ],
     "extra": {
       "apiUrl": "http://10.0.2.2:4000",
       "wsUrl": "ws://10.0.2.2:4000/socket"

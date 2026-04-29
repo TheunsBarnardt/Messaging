@@ -77,13 +77,20 @@ async function runMigrations(db: NonNullable<typeof _raw>) {
       edited_at INTEGER,
       deleted_at INTEGER,
       send_status TEXT NOT NULL DEFAULT 'sent',
-      merged_at INTEGER
+      merged_at INTEGER,
+      media_id TEXT
     );
   `);
 
-  // Idempotent column-add for installs that ran an earlier migration.
+  // Idempotent column-adds for installs that ran an earlier migration.
   try {
     await db.execute(`ALTER TABLE messages ADD COLUMN merged_at INTEGER`);
+  } catch {
+    // Column already exists.
+  }
+
+  try {
+    await db.execute(`ALTER TABLE messages ADD COLUMN media_id TEXT`);
   } catch {
     // Column already exists.
   }

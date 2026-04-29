@@ -271,7 +271,8 @@ defmodule Messaging.Conversations do
           :body_ciphertext,
           :body_plaintext,
           :content_type,
-          :client_msg_id
+          :client_msg_id,
+          :media_id
         ])
       )
 

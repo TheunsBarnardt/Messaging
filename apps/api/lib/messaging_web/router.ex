@@ -40,6 +40,11 @@ defmodule MessagingWeb.Router do
 
     # Invites
     post "/invites/:token/redeem", GroupController, :redeem_invite
+
+    # Media
+    post "/media/uploads", MediaController, :create_upload
+    post "/media/uploads/:id/complete", MediaController, :complete_upload
+    get "/media/:id/url", MediaController, :download_url
   end
 
   if Application.compile_env(:messaging, :dev_routes) do

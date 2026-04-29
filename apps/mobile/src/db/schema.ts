@@ -28,6 +28,8 @@ export const messages = sqliteTable(
     sendStatus: text('send_status').notNull().default('sent'),
     /** Set when the server returned a different message for our client_msg_id. */
     mergedAt: integer('merged_at', { mode: 'timestamp_ms' }),
+    /** Server-side media asset id, if this message has an attachment. */
+    mediaId: text('media_id'),
   },
   (t) => ({
     convSeqIdx: index('messages_conv_seq_idx').on(t.conversationId, t.seq),

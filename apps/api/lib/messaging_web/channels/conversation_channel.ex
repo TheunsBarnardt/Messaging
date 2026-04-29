@@ -51,6 +51,7 @@ defmodule MessagingWeb.ConversationChannel do
     with {:ok, attrs} <- validate_send(params),
          %_{} = conv <- Conversations.get(conv_id),
          true <- Conversations.can_send?(conv, user_id) || :forbidden,
+         :ok <- validate_media(attrs[:media_id], user_id, conv_id),
          {:ok, msg} <- ConversationServer.send_message(conv_id, user_id, attrs) do
       {:reply, {:ok, %{server_msg_id: msg.id, seq: msg.seq}}, socket}
     else
@@ -126,11 +127,47 @@ defmodule MessagingWeb.ConversationChannel do
      %{
        body_plaintext: body,
        content_type: parse_content_type(params["content_type"]),
-       client_msg_id: stringify(params["client_msg_id"])
+       client_msg_id: stringify(params["client_msg_id"]),
+       media_id: stringify(params["media_id"])
+     }}
+  end
+
+  # Media-only message (caption optional).
+  defp validate_send(%{"media_id" => media_id} = params) when is_binary(media_id) do
+    {:ok,
+     %{
+       body_plaintext: stringify(params["body"]),
+       content_type: parse_content_type(params["content_type"]),
+       client_msg_id: stringify(params["client_msg_id"]),
+       media_id: media_id
      }}
   end
 
   defp validate_send(_), do: {:error, "bad_request"}
+
+  defp validate_media(nil, _user_id, _conv_id), do: :ok
+
+  defp validate_media(media_id, user_id, conv_id) when is_binary(media_id) do
+    case Messaging.Media.get(media_id) do
+      nil ->
+        {:error, "media_not_found"}
+
+      %Messaging.Media.Asset{owner_id: owner_id} when owner_id != user_id ->
+        {:error, "media_not_owner"}
+
+      %Messaging.Media.Asset{status: status} when status != :uploaded ->
+        {:error, "media_not_uploaded"}
+
+      %Messaging.Media.Asset{conversation_id: nil} ->
+        :ok
+
+      %Messaging.Media.Asset{conversation_id: ^conv_id} ->
+        :ok
+
+      %Messaging.Media.Asset{} ->
+        {:error, "media_wrong_conversation"}
+    end
+  end
 
   defp parse_content_type(nil), do: :text
   defp parse_content_type("text"), do: :text

@@ -1,10 +1,15 @@
 import type {
   ApiError,
+  CompleteUploadRequest,
   CreateGroupRequest,
   CreateInviteRequest,
+  CreateUploadRequest,
+  CreateUploadResponse,
+  DownloadUrlResponse,
   GroupResponse,
   GroupWithMembersResponse,
   InviteResponse,
+  MediaAssetResponse,
   RefreshResponse,
   RequestOtpResponse,
   SessionResponse,
@@ -118,6 +123,22 @@ export class ApiClient {
 
   redeemInvite(token: string) {
     return this.request<GroupResponse>('POST', `/api/v1/invites/${token}/redeem`, {});
+  }
+
+  // -------------------------------------------------------------------------
+  // Media
+  // -------------------------------------------------------------------------
+
+  createUpload(body: CreateUploadRequest) {
+    return this.request<CreateUploadResponse>('POST', '/api/v1/media/uploads', body);
+  }
+
+  completeUpload(id: string, body: CompleteUploadRequest = {}) {
+    return this.request<MediaAssetResponse>('POST', `/api/v1/media/uploads/${id}/complete`, body);
+  }
+
+  mediaDownloadUrl(id: string) {
+    return this.request<DownloadUrlResponse>('GET', `/api/v1/media/${id}/url`);
   }
 
   // -------------------------------------------------------------------------

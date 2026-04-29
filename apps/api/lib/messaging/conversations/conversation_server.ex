@@ -196,6 +196,7 @@ defmodule Messaging.Conversations.ConversationServer do
       body_plaintext: m.body_plaintext,
       body_ciphertext: m.body_ciphertext,
       client_msg_id: m.client_msg_id,
+      media_id: m.media_id,
       inserted_at: m.inserted_at,
       edited_at: m.edited_at,
       deleted_at: m.deleted_at

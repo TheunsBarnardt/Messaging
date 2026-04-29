@@ -16,6 +16,28 @@ config :messaging, :redis,
   host: System.get_env("REDIS_HOST") || "localhost",
   port: String.to_integer(System.get_env("REDIS_PORT") || "6379")
 
+# Media / object storage. Dev points at the MinIO container; prod overrides
+# in runtime.exs.
+config :messaging, :media,
+  bucket: System.get_env("S3_BUCKET") || "media-dev",
+  public_url: System.get_env("S3_PUBLIC_URL") || "http://localhost:9000",
+  internal_url: System.get_env("S3_INTERNAL_URL") || "http://localhost:9000",
+  upload_ttl_seconds: 15 * 60,
+  download_ttl_seconds: 60 * 60,
+  max_byte_size: 50 * 1024 * 1024
+
+config :ex_aws,
+  access_key_id: System.get_env("S3_ACCESS_KEY") || "minioadmin",
+  secret_access_key: System.get_env("S3_SECRET_KEY") || "minioadmin",
+  region: System.get_env("S3_REGION") || "us-east-1"
+
+config :ex_aws, :s3,
+  scheme: "http://",
+  host: System.get_env("S3_HOST") || "localhost",
+  port: String.to_integer(System.get_env("S3_PORT") || "9000")
+
+config :ex_aws, :hackney_opts, recv_timeout: 30_000
+
 # Guardian — JWT issuance.
 # secret_key is a placeholder; prod MUST override via runtime.exs.
 # Phase 13 will switch to RS256 with a key file.

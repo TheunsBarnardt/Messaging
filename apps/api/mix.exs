@@ -64,6 +64,12 @@ defmodule Messaging.MixProject do
       # HTTP client (Twilio etc.)
       {:tesla, "~> 1.10"},
 
+      # S3 / object storage
+      {:ex_aws, "~> 2.5"},
+      {:ex_aws_s3, "~> 2.5"},
+      {:sweet_xml, "~> 0.7"},
+      {:hackney, "~> 1.20"},
+
       # OpenAPI spec
       {:open_api_spex, "~> 3.18"},
 

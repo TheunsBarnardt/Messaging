@@ -12,6 +12,7 @@ defmodule Messaging.Conversations.Message do
   schema "messages" do
     belongs_to :conversation, Conversation
     belongs_to :sender, User
+    belongs_to :media, Messaging.Media.Asset
     field :seq, :integer
     field :content_type, Ecto.Enum, values: [:text, :image, :video, :audio, :file, :system]
     field :body_ciphertext, :binary
@@ -32,7 +33,8 @@ defmodule Messaging.Conversations.Message do
       :content_type,
       :body_ciphertext,
       :body_plaintext,
-      :client_msg_id
+      :client_msg_id,
+      :media_id
     ])
     |> validate_required([:conversation_id, :sender_id, :seq, :content_type])
     |> unique_constraint([:conversation_id, :seq])
