@@ -45,25 +45,26 @@ defmodule MessagingWeb.ConversationChannel do
 
   @impl true
   def handle_in("message:send", params, socket) do
-    case validate_send(params) do
-      {:ok, attrs} ->
-        result =
-          ConversationServer.send_message(
-            socket.assigns.conversation_id,
-            socket.assigns.current_user.id,
-            attrs
-          )
+    user_id = socket.assigns.current_user.id
+    conv_id = socket.assigns.conversation_id
 
-        case result do
-          {:ok, msg} ->
-            {:reply, {:ok, %{server_msg_id: msg.id, seq: msg.seq}}, socket}
+    with {:ok, attrs} <- validate_send(params),
+         %_{} = conv <- Conversations.get(conv_id),
+         true <- Conversations.can_send?(conv, user_id) || :forbidden,
+         {:ok, msg} <- ConversationServer.send_message(conv_id, user_id, attrs) do
+      {:reply, {:ok, %{server_msg_id: msg.id, seq: msg.seq}}, socket}
+    else
+      :forbidden ->
+        {:reply, {:error, %{reason: "forbidden"}}, socket}
 
-          {:error, _} ->
-            {:reply, {:error, %{reason: "send_failed"}}, socket}
-        end
-
-      {:error, reason} ->
+      {:error, reason} when is_binary(reason) ->
         {:reply, {:error, %{reason: reason}}, socket}
+
+      {:error, _} ->
+        {:reply, {:error, %{reason: "send_failed"}}, socket}
+
+      _ ->
+        {:reply, {:error, %{reason: "send_failed"}}, socket}
     end
   end
 
@@ -95,7 +96,14 @@ defmodule MessagingWeb.ConversationChannel do
   # PubSub fan-in
   # ---------------------------------------------------------------------------
 
-  intercept ["typing:start", "typing:stop", "read:cursor"]
+  intercept [
+    "typing:start",
+    "typing:stop",
+    "read:cursor",
+    "member:added",
+    "member:removed",
+    "member:left"
+  ]
 
   @impl true
   def handle_info({:message_new, payload}, socket) do

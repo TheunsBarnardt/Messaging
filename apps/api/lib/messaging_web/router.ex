@@ -28,6 +28,18 @@ defmodule MessagingWeb.Router do
 
     get "/me", UserController, :me
     patch "/me", UserController, :update_me
+
+    # Groups
+    post "/groups", GroupController, :create
+    get "/groups/:id", GroupController, :show
+    patch "/groups/:id", GroupController, :update
+    post "/groups/:id/members", GroupController, :add_member
+    delete "/groups/:id/members/:user_id", GroupController, :remove_member
+    patch "/groups/:id/members/:user_id", GroupController, :change_role
+    post "/groups/:id/invites", GroupController, :create_invite
+
+    # Invites
+    post "/invites/:token/redeem", GroupController, :redeem_invite
   end
 
   if Application.compile_env(:messaging, :dev_routes) do
