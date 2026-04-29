@@ -17,6 +17,9 @@ defmodule Messaging.Application do
        host: Application.get_env(:messaging, :redis)[:host] || "localhost",
        port: Application.get_env(:messaging, :redis)[:port] || 6379,
        name: Messaging.Redix},
+      {Registry, keys: :unique, name: Messaging.Conversations.Registry},
+      {DynamicSupervisor,
+       strategy: :one_for_one, name: Messaging.Conversations.ConversationSupervisor},
       MessagingWeb.Endpoint
     ]
 

@@ -1,0 +1,151 @@
+defmodule MessagingWeb.ConversationChannel do
+  @moduledoc """
+  Per-conversation real-time channel. Auth: caller must be a member.
+
+  Inbound events (client → server):
+
+  - `message:send` `%{"client_msg_id", "body", "content_type"}` →
+    ack `%{server_msg_id, seq}` (or existing message on dedupe)
+  - `typing:start` / `typing:stop` — ephemeral, not persisted, throttled
+    server-side to 1/sec per user per conversation
+  - `read:cursor` `%{"seq" => n}` — calls `Conversations.mark_read/3`
+
+  Outbound events (server → client):
+
+  - `message:new` — full message payload
+  - `typing:start`, `typing:stop` — `%{user_id}`
+  - `read:cursor` — `%{user_id, seq}`
+  """
+  use Phoenix.Channel
+
+  alias Messaging.Conversations
+  alias Messaging.Conversations.ConversationServer
+
+  @typing_throttle_ms 1_000
+
+  @impl true
+  def join("conversation:" <> conv_id, _params, socket) do
+    if Conversations.member?(conv_id, socket.assigns.current_user.id) do
+      Phoenix.PubSub.subscribe(Messaging.PubSub, "conversation:" <> conv_id)
+
+      socket =
+        socket
+        |> assign(:conversation_id, conv_id)
+        |> assign(:last_typing_emit, nil)
+
+      {:ok, socket}
+    else
+      {:error, %{reason: "forbidden"}}
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Inbound events
+  # ---------------------------------------------------------------------------
+
+  @impl true
+  def handle_in("message:send", params, socket) do
+    case validate_send(params) do
+      {:ok, attrs} ->
+        result =
+          ConversationServer.send_message(
+            socket.assigns.conversation_id,
+            socket.assigns.current_user.id,
+            attrs
+          )
+
+        case result do
+          {:ok, msg} ->
+            {:reply, {:ok, %{server_msg_id: msg.id, seq: msg.seq}}, socket}
+
+          {:error, _} ->
+            {:reply, {:error, %{reason: "send_failed"}}, socket}
+        end
+
+      {:error, reason} ->
+        {:reply, {:error, %{reason: reason}}, socket}
+    end
+  end
+
+  def handle_in("typing:start", _params, socket) do
+    handle_typing(socket, :start)
+  end
+
+  def handle_in("typing:stop", _params, socket) do
+    handle_typing(socket, :stop)
+  end
+
+  def handle_in("read:cursor", %{"seq" => seq}, socket) when is_integer(seq) and seq >= 0 do
+    user_id = socket.assigns.current_user.id
+    conv_id = socket.assigns.conversation_id
+
+    case Conversations.mark_read(user_id, conv_id, seq) do
+      :ok ->
+        broadcast_from!(socket, "read:cursor", %{user_id: user_id, seq: seq})
+        {:reply, :ok, socket}
+
+      {:error, _} ->
+        {:reply, {:error, %{reason: "mark_read_failed"}}, socket}
+    end
+  end
+
+  def handle_in(_, _, socket), do: {:reply, {:error, %{reason: "unknown_event"}}, socket}
+
+  # ---------------------------------------------------------------------------
+  # PubSub fan-in
+  # ---------------------------------------------------------------------------
+
+  intercept ["typing:start", "typing:stop", "read:cursor"]
+
+  @impl true
+  def handle_info({:message_new, payload}, socket) do
+    push(socket, "message:new", payload)
+    {:noreply, socket}
+  end
+
+  @impl true
+  def handle_out(event, payload, socket) do
+    push(socket, event, payload)
+    {:noreply, socket}
+  end
+
+  # ---------------------------------------------------------------------------
+  # Helpers
+  # ---------------------------------------------------------------------------
+
+  defp validate_send(%{"body" => body} = params) when is_binary(body) do
+    {:ok,
+     %{
+       body_plaintext: body,
+       content_type: parse_content_type(params["content_type"]),
+       client_msg_id: stringify(params["client_msg_id"])
+     }}
+  end
+
+  defp validate_send(_), do: {:error, "bad_request"}
+
+  defp parse_content_type(nil), do: :text
+  defp parse_content_type("text"), do: :text
+  defp parse_content_type("image"), do: :image
+  defp parse_content_type("video"), do: :video
+  defp parse_content_type("audio"), do: :audio
+  defp parse_content_type("file"), do: :file
+  defp parse_content_type(_), do: :text
+
+  defp stringify(nil), do: nil
+  defp stringify(s) when is_binary(s), do: s
+  defp stringify(_), do: nil
+
+  defp handle_typing(socket, kind) do
+    now = System.monotonic_time(:millisecond)
+    prev = socket.assigns.last_typing_emit
+
+    if is_nil(prev) or now - prev > @typing_throttle_ms do
+      event = if kind == :start, do: "typing:start", else: "typing:stop"
+      broadcast_from!(socket, event, %{user_id: socket.assigns.current_user.id})
+      {:reply, {:ok, %{broadcast: true}}, assign(socket, :last_typing_emit, now)}
+    else
+      {:reply, {:ok, %{broadcast: false, throttled: true}}, socket}
+    end
+  end
+end

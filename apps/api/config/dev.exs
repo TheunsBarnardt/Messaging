@@ -11,7 +11,7 @@ config :messaging, Messaging.Repo,
   database: System.get_env("POSTGRES_DB") || "messaging_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
-  pool_size: 10
+  pool_size: String.to_integer(System.get_env("POOL_SIZE") || "30")
 
 # For development, we disable any cache and enable
 # debugging and code reloading.

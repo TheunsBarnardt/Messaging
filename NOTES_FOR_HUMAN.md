@@ -27,3 +27,15 @@ Running list of observations made during development that are out of scope for t
 - **Hammer in production:** Currently using ETS backend (single-node only). For multi-node prod, switch to `Hammer.Backend.Redis` in `runtime.exs` once Phase 13 brings up the prod Redis cluster.
 
 - **Test phone number:** `+15551234567` is **not** a valid number per `ex_phone_number` (NANP rules forbid 555 NPA). Tests use `+14155552671`. Future phase 3+ tests should reuse this.
+
+## Phase 3
+
+- **Dev DB pool bumped to 30** (was 10). Smoke test pushes well past the original limit; revisit with prod-grade tuning in Phase 13.
+
+- **Smoke test scaled down:** `mix smoke.messaging` runs with 200 users / 100 conversations on the dev box (achieves ~259 msg/sec, p99 ~1.3s). The plan's 1000-user target needs `POOL_SIZE=200+` and a real PG instance — that belongs in Phase 14 alongside `:gun`-based WebSocket load testing.
+
+- **Phoenix.Channel `intercept` + `handle_out`:** I had to register `intercept ["typing:start", "typing:stop", "read:cursor"]` and define `handle_out/3` because `broadcast_from!` from `handle_in` triggers handle_out on every other channel. Without intercept, broadcast events go through the default push path; with intercept, they invoke `handle_out`. We're using intercept here mainly for future filtering (e.g., per-user mute lists in Phase 4). If we don't need that, drop intercept and rely on default push.
+
+- **`body_plaintext` is dev-only:** The messages table has both `body_plaintext` (text) and `body_ciphertext` (bytea). The plaintext column will be removed in Phase 8 when MLS lands. Migrations are marked accordingly.
+
+- **OpenAPI for channel events:** Still deferred. Phase 4 should bring it in alongside group event schemas.
