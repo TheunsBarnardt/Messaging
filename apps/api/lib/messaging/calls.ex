@@ -128,6 +128,20 @@ defmodule Messaging.Calls do
     end_with_status(call_or_id, user, status)
   end
 
+  @doc "List recent calls visible to this user (member of the conversation)."
+  @spec list_for_user(User.t(), keyword()) :: [Call.t()]
+  def list_for_user(%User{id: uid}, opts \\ []) do
+    limit = opts[:limit] || 100
+
+    Repo.all(
+      from c in Call,
+        join: m in ConversationMember,
+        on: m.conversation_id == c.conversation_id and m.user_id == ^uid,
+        order_by: [desc: c.inserted_at],
+        limit: ^limit
+    )
+  end
+
   @doc "Look up by id, with member check."
   @spec get_for_user(binary(), User.t()) :: {:ok, Call.t()} | {:error, :not_found}
   def get_for_user(id, %User{} = user) do

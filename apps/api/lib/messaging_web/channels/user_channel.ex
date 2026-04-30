@@ -55,6 +55,18 @@ defmodule MessagingWeb.UserChannel do
     {:noreply, socket}
   end
 
+  # Cross-topic broadcasts via `Endpoint.broadcast/3` reach this process
+  # because `:after_join` subscribed us to the PubSub topic. The channel
+  # server forwards them through `handle_out/3`, so define a passthrough
+  # that pushes every event to the socket. (Phoenix 1.7's default
+  # implementation isn't being inherited here cleanly — explicit beats
+  # implicit.)
+  @impl true
+  def handle_out(event, payload, socket) when is_binary(event) do
+    push(socket, event, payload)
+    {:noreply, socket}
+  end
+
   @impl true
   def handle_in(
         "sync:since",

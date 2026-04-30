@@ -149,13 +149,37 @@ defmodule Messaging.Conversations do
         )
         |> Repo.transaction()
         |> case do
-          {:ok, _} -> {:ok, get(conv_id)}
-          {:error, _step, reason, _} -> {:error, reason}
+          {:ok, _} ->
+            conv = get(conv_id)
+            broadcast_conversation_new(conv, [user_a, user_b])
+            {:ok, conv}
+
+          {:error, _step, reason, _} ->
+            {:error, reason}
         end
     end
   end
 
   def get_or_create_direct(_, _), do: {:error, :same_user}
+
+  # When a conversation is freshly created, push the summary to every
+  # member's `user:<id>` topic so their sidebar updates without waiting
+  # for a re-join. The user channel forwards this event verbatim.
+  defp broadcast_conversation_new(%Conversation{} = c, member_ids) do
+    payload = %{
+      id: c.id,
+      type: c.type,
+      name: c.name,
+      last_message_seq: c.last_message_seq,
+      last_message_at: c.last_message_at
+    }
+
+    for uid <- member_ids do
+      MessagingWeb.Endpoint.broadcast("user:#{uid}", "conversation:new", payload)
+    end
+
+    :ok
+  end
 
   # ---------------------------------------------------------------------------
   # Read cursors

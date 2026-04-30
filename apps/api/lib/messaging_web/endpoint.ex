@@ -51,5 +51,6 @@ defmodule MessagingWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
+  plug MessagingWeb.Plugs.CORS
   plug MessagingWeb.Router
 end

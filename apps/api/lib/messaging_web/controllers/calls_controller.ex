@@ -67,6 +67,12 @@ defmodule MessagingWeb.CallsController do
     end
   end
 
+  # GET /api/v1/me/calls
+  def index(conn, _params) do
+    calls = Calls.list_for_user(conn.assigns.current_user, limit: 100)
+    json(conn, %{calls: Enum.map(calls, &render_call/1)})
+  end
+
   # GET /api/v1/calls/:id
   def show(conn, %{"id" => call_id}) do
     case Calls.get_for_user(call_id, conn.assigns.current_user) do

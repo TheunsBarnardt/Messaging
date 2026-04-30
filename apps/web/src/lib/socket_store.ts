@@ -73,6 +73,14 @@ export const useSocketStore = create<SocketState>((set, get) => ({
         set({ messageTick: get().messageTick + 1 });
       },
 
+      onConversationNew: async (c) => {
+        await putConversation(c);
+        const existing = get().conversations;
+        if (!existing.find((x) => x.id === c.id)) {
+          set({ conversations: [c, ...existing] });
+        }
+      },
+
       onCallInvite: (p) => {
         useCallsStore.getState().setIncoming(p);
       },

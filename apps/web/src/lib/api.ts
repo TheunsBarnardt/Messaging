@@ -73,6 +73,54 @@ export class ApiClient {
     return this.req<{ user: User }>('PATCH', '/api/v1/me', attrs);
   }
 
+  // Media uploads (Phase 7)
+  createUpload(body: import('@messaging/protocol').CreateUploadRequest) {
+    return this.req<import('@messaging/protocol').CreateUploadResponse>(
+      'POST',
+      '/api/v1/media/uploads',
+      body,
+    );
+  }
+
+  completeUpload(id: string, body: import('@messaging/protocol').CompleteUploadRequest = {}) {
+    return this.req<import('@messaging/protocol').MediaAssetResponse>(
+      'POST',
+      `/api/v1/media/uploads/${id}/complete`,
+      body,
+    );
+  }
+
+  mediaDownloadUrl(id: string) {
+    return this.req<import('@messaging/protocol').DownloadUrlResponse>(
+      'GET',
+      `/api/v1/media/${id}/url`,
+    );
+  }
+
+  // Trust & Safety (Phase 14)
+  createReport(body: {
+    target: 'conversation' | 'user' | 'message';
+    target_conversation_id?: string;
+    target_user_id?: string;
+    target_message_id?: string;
+    reason: string;
+    description?: string;
+  }) {
+    return this.req<{ report: { id: string; status: string } }>('POST', '/api/v1/reports', body);
+  }
+
+  blockUser(userId: string, reason?: string) {
+    return this.req<void>('POST', '/api/v1/me/blocks', { user_id: userId, reason });
+  }
+
+  // Direct conversations
+  createDirectConversation(phone: string) {
+    return this.req<{
+      conversation: import('@messaging/protocol').ConversationSummary;
+      other_user: { id: string; phone_e164: string; display_name: string | null };
+    }>('POST', '/api/v1/conversations/direct', { phone });
+  }
+
   // Groups (subset — used by web client)
   createGroup(body: CreateGroupRequest) {
     return this.req<GroupResponse>('POST', '/api/v1/groups', body);
@@ -172,6 +220,10 @@ export class ApiClient {
   // -------------------------------------------------------------------------
   // Calls
   // -------------------------------------------------------------------------
+
+  listCalls() {
+    return this.req<{ calls: import('@messaging/protocol').Call[] }>('GET', '/api/v1/me/calls');
+  }
 
   startCall(conversationId: string, kind: 'audio' | 'video') {
     return this.req<import('@messaging/protocol').CallSession>(

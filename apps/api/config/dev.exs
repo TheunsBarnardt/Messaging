@@ -4,6 +4,13 @@ import Config
 # SMS adapter — printed to console in dev (real Twilio in prod)
 config :messaging, :sms_adapter, Messaging.SMS.Adapters.Console
 
+# CORS — accept the local web client + the Android emulator's host alias.
+config :messaging, :cors_origins, [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://10.0.2.2:3000"
+]
+
 config :messaging, Messaging.Repo,
   username: System.get_env("POSTGRES_USER") || "messaging_dev",
   password: System.get_env("POSTGRES_PASSWORD") || "messaging_dev",

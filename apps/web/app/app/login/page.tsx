@@ -50,20 +50,27 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-6">
-      <div className="w-full max-w-sm bg-white p-8 rounded-lg shadow">
-        <h1 className="text-2xl font-bold mb-6 text-brand">Sign in</h1>
+    <main className="min-h-screen flex items-center justify-center px-6 bg-[var(--wa-panel)]">
+      <div className="w-full max-w-sm bg-[var(--wa-panel-elevated)] p-8 rounded-lg shadow-2xl border border-black/30">
+        <h1 className="text-2xl font-light mb-1 text-[var(--wa-text)]">Sign in</h1>
+        <p className="text-sm text-[var(--wa-text-secondary)] mb-6">
+          {stage === 'link'
+            ? 'Use a code from another signed-in device.'
+            : 'Verify your phone number to continue.'}
+        </p>
 
         {stage === 'phone' && (
           <form onSubmit={requestOtp} className="space-y-4">
             <label className="block">
-              <span className="text-sm text-gray-700">Phone number</span>
+              <span className="text-xs uppercase tracking-wide text-[var(--wa-accent)]">
+                Phone number
+              </span>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+14155552671"
-                className="mt-1 w-full border rounded-md px-3 py-2"
+                placeholder="+27..."
+                className="mt-1 w-full bg-transparent border-b border-[var(--wa-divider)] focus:border-[var(--wa-accent)] outline-none px-1 py-2 text-base"
                 required
                 autoFocus
               />
@@ -71,7 +78,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy || !phone}
-              className="w-full py-2 bg-brand text-white rounded-md disabled:opacity-50"
+              className="w-full py-2.5 bg-[var(--wa-accent-dark)] hover:bg-[var(--wa-accent)] text-white rounded-full disabled:opacity-50 font-medium"
             >
               {busy ? 'Sending…' : 'Send code'}
             </button>
@@ -80,18 +87,20 @@ export default function LoginPage() {
 
         {stage === 'code' && (
           <form onSubmit={verifyOtp} className="space-y-4">
-            <p className="text-sm text-gray-600">
-              We sent a code to <span className="font-mono">{phone}</span>.
+            <p className="text-sm text-[var(--wa-text-secondary)]">
+              We sent a code to <span className="font-mono text-[var(--wa-text)]">{phone}</span>.
             </p>
             <label className="block">
-              <span className="text-sm text-gray-700">Verification code</span>
+              <span className="text-xs uppercase tracking-wide text-[var(--wa-accent)]">
+                Verification code
+              </span>
               <input
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                className="mt-1 w-full border rounded-md px-3 py-2 font-mono tracking-widest"
+                className="mt-1 w-full bg-transparent border-b border-[var(--wa-divider)] focus:border-[var(--wa-accent)] outline-none px-1 py-2 font-mono tracking-[0.4em] text-center text-2xl"
                 required
                 autoFocus
               />
@@ -99,14 +108,14 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy || code.length < 6}
-              className="w-full py-2 bg-brand text-white rounded-md disabled:opacity-50"
+              className="w-full py-2.5 bg-[var(--wa-accent-dark)] hover:bg-[var(--wa-accent)] text-white rounded-full disabled:opacity-50 font-medium"
             >
               {busy ? 'Verifying…' : 'Verify'}
             </button>
             <button
               type="button"
               onClick={() => setStage('phone')}
-              className="w-full text-sm text-gray-500"
+              className="w-full text-sm text-[var(--wa-text-secondary)] hover:text-white"
             >
               Use a different phone
             </button>
@@ -137,7 +146,7 @@ export default function LoginPage() {
             }}
             className="space-y-4"
           >
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-[var(--wa-text-secondary)]">
               Enter the 6-character code shown on your already-signed-in device.
             </p>
             <input
@@ -146,21 +155,21 @@ export default function LoginPage() {
               onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
               maxLength={6}
               placeholder="ABC123"
-              className="w-full border rounded-md px-3 py-2 font-mono tracking-widest text-center text-xl"
+              className="w-full bg-transparent border-b border-[var(--wa-divider)] focus:border-[var(--wa-accent)] outline-none px-1 py-2 font-mono tracking-[0.4em] text-center text-2xl"
               required
               autoFocus
             />
             <button
               type="submit"
               disabled={busy || linkCode.length !== 6}
-              className="w-full py-2 bg-brand text-white rounded-md disabled:opacity-50"
+              className="w-full py-2.5 bg-[var(--wa-accent-dark)] hover:bg-[var(--wa-accent)] text-white rounded-full disabled:opacity-50 font-medium"
             >
               {busy ? 'Linking…' : 'Link this device'}
             </button>
             <button
               type="button"
               onClick={() => setStage('phone')}
-              className="w-full text-sm text-gray-500"
+              className="w-full text-sm text-[var(--wa-text-secondary)] hover:text-white"
             >
               Use phone instead
             </button>
@@ -171,13 +180,13 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => setStage('link')}
-            className="w-full mt-4 text-sm text-brand hover:underline"
+            className="w-full mt-4 text-sm text-[var(--wa-accent)] hover:underline"
           >
             Already have an account? Link from another device
           </button>
         )}
 
-        {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
       </div>
     </main>
   );

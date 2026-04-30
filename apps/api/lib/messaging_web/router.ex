@@ -37,6 +37,9 @@ defmodule MessagingWeb.Router do
     get "/me", UserController, :me
     patch "/me", UserController, :update_me
 
+    # Direct (1:1) conversations
+    post "/conversations/direct", ConversationController, :create_direct
+
     # Groups
     post "/groups", GroupController, :create
     get "/groups/:id", GroupController, :show
@@ -72,6 +75,7 @@ defmodule MessagingWeb.Router do
     post "/me/device_links", DevicesController, :create_link
 
     # Calls (Phase 11)
+    get "/me/calls", CallsController, :index
     post "/conversations/:id/calls", CallsController, :start
     get "/calls/:id", CallsController, :show
     post "/calls/:id/join", CallsController, :join

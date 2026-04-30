@@ -4,6 +4,7 @@ import type {
   CallActivePayload,
   CallEndedPayload,
   CallInvitePayload,
+  ConversationSummary,
   InboxNew,
   Message,
   MessageSendAck,
@@ -74,6 +75,7 @@ export class MessagingSocket {
     const ch = this.raw().channel(`user:${userId}`, {});
     ch.on('sync:initial', (p: SyncInitial) => handlers.onSyncInitial?.(p));
     ch.on('inbox:new', (p: InboxNew) => handlers.onInboxNew?.(p));
+    ch.on('conversation:new', (p: ConversationSummary) => handlers.onConversationNew?.(p));
     ch.on('call:invite', (p: CallInvitePayload) => handlers.onCallInvite?.(p));
     ch.on('call:active', (p: CallActivePayload) => handlers.onCallActive?.(p));
     ch.on('call:ended', (p: CallEndedPayload) => handlers.onCallEnded?.(p));
@@ -132,6 +134,7 @@ export class MessagingSocket {
 export interface UserChannelHandlers {
   onSyncInitial?: (p: SyncInitial) => void;
   onInboxNew?: (p: InboxNew) => void;
+  onConversationNew?: (p: ConversationSummary) => void;
   onCallInvite?: (p: CallInvitePayload) => void;
   onCallActive?: (p: CallActivePayload) => void;
   onCallEnded?: (p: CallEndedPayload) => void;
